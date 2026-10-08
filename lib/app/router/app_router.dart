@@ -27,7 +27,10 @@ final appRouterProvider = Provider<GoRouter>(
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/register', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, _) => const OnboardingScreen(existingAccount: true),
+      ),
       GoRoute(
         path: '/workouts',
         builder: (_, _) => const MainShell(index: 3, child: WorkoutsScreen()),

@@ -68,6 +68,44 @@ class LocalApi {
     await _storage.delete(key: _userTypeKey);
   }
 
+  /// Busca o perfil físico da sessão para continuar um onboarding pendente.
+  Future<Map<String, dynamic>> currentProfile() => _authenticatedGet('/me');
+
+  /// Retorna nulo apenas quando o servidor confirma que não há onboarding.
+  Future<Map<String, dynamic>?> getOnboarding() async {
+    final response = await _get('/me/onboarding');
+    if (response.statusCode == 404) {
+      final body = _body(response);
+      if (body['code'] == 'onboarding_not_found') return null;
+    }
+    return _decode(response);
+  }
+
+  /// Persiste o onboarding completo na sessão autenticada.
+  Future<void> saveOnboarding(Map<String, Object?> payload) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl/me/onboarding'),
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer ${await _token()}',
+      },
+      body: jsonEncode(payload),
+    );
+    _decode(response);
+  }
+
+  /// Lê as rotinas calculadas pelo servidor para o onboarding persistido.
+  Future<Map<String, dynamic>> workoutSuggestions() =>
+      _authenticatedGet('/me/workout-suggestions');
+
+  Future<http.Response> _get(String path) async => http.get(
+    Uri.parse('$_baseUrl$path'),
+    headers: {'authorization': 'Bearer ${await _token()}'},
+  );
+
+  Future<Map<String, dynamic>> _authenticatedGet(String path) async =>
+      _decode(await _get(path));
+
   /// Lista usuários disponíveis na área administrativa.
   Future<List<Map<String, dynamic>>> adminUsers() =>
       _adminItems('/admin/users');
@@ -182,9 +220,7 @@ class LocalApi {
 
   /// Converte a resposta JSON e lança um erro para códigos não bem-sucedidos.
   Map<String, dynamic> _decode(http.Response response) {
-    final body = response.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(response.body) as Map<String, dynamic>;
+    final body = _body(response);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalApiException(
         (body['error'] as String?) ??
@@ -193,6 +229,10 @@ class LocalApi {
     }
     return body;
   }
+
+  Map<String, dynamic> _body(http.Response response) => response.body.isEmpty
+      ? <String, dynamic>{}
+      : jsonDecode(response.body) as Map<String, dynamic>;
 }
 
 /// Erro amigável retornado pelo cliente da API local.

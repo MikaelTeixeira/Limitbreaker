@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
-import '../../../shared/repositories/repositories.dart';
+import '../application/onboarding_service.dart';
+import '../application/onboarding_submission.dart';
 import 'sport_priority_carousel.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.existingAccount = false});
+  final bool existingAccount;
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -24,8 +26,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _age = TextEditingController();
   final _height = TextEditingController();
   final _weight = TextEditingController();
+  final _personalDescription = TextEditingController();
+  final _familyDescription = TextEditingController();
+  final _limitationRegion = TextEditingController();
+  final _limitationType = TextEditingController();
+  final _limitationIntensity = TextEditingController();
+  final _limitationNote = TextEditingController();
   var _page = 0;
+  var _saving = false;
+  var _registered = false;
+  var _loadingProfile = false;
+  var _profileError = false;
   UserGoal? _goal;
+  ActivityBaseline? _baseline;
   String? _health;
   String? _family;
   String? _limitation;
@@ -42,6 +55,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.existingAccount) _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() {
+      _loadingProfile = true;
+      _profileError = false;
+    });
+    try {
+      final profile = await ref
+          .read(onboardingServiceProvider)
+          .currentProfile();
+      if (!mounted) return;
+      _age.text = profile['age'].toString();
+      _height.text = profile['height_cm'].toString();
+      _weight.text = profile['weight_kg'].toString();
+    } catch (_) {
+      if (mounted) setState(() => _profileError = true);
+    } finally {
+      if (mounted) setState(() => _loadingProfile = false);
+    }
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     _name.dispose();
@@ -51,6 +90,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _age.dispose();
     _height.dispose();
     _weight.dispose();
+    _personalDescription.dispose();
+    _familyDescription.dispose();
+    _limitationRegion.dispose();
+    _limitationType.dispose();
+    _limitationIntensity.dispose();
+    _limitationNote.dispose();
     super.dispose();
   }
 
@@ -70,12 +115,38 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _message('Selecione uma resposta provisória.');
       return false;
     }
+    if (_page == 3 && _baseline == null) {
+      _message('Informe sua rotina de atividade.');
+      return false;
+    }
+    if (_page == 3 &&
+        _health == 'Possuo uma condição' &&
+        _personalDescription.text.trim().length < 3) {
+      _message('Descreva a condição informada.');
+      return false;
+    }
     if (_page == 4 && _family == null) {
       _message('Selecione uma resposta provisória.');
       return false;
     }
+    if (_page == 4 &&
+        _family == 'Possuo uma condição' &&
+        _familyDescription.text.trim().length < 3) {
+      _message('Descreva a condição informada.');
+      return false;
+    }
     if (_page == 5 && _limitation == null) {
       _message('Informe se existe alguma limitação.');
+      return false;
+    }
+    if (_page == 5 &&
+        _limitation == 'Possuo uma limitação' &&
+        (_limitationRegion.text.trim().length < 2 ||
+            _limitationType.text.trim().length < 2 ||
+            int.tryParse(_limitationIntensity.text) == null ||
+            int.parse(_limitationIntensity.text) < 0 ||
+            int.parse(_limitationIntensity.text) > 10)) {
+      _message('Confira região, tipo e intensidade da limitação.');
       return false;
     }
     if (_page == 6 && !_consent) {
@@ -89,6 +160,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     context,
   ).showSnackBar(SnackBar(content: Text(value)));
   Future<void> _next() async {
+    if (_saving || _loadingProfile || _profileError) return;
     if (!_validCurrent()) return;
     if (_page < 6) {
       await _pageController.nextPage(
@@ -96,25 +168,76 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         curve: Curves.easeOut,
       );
     } else {
+      setState(() => _saving = true);
       try {
-        await LocalApi.instance.register(
-          username: _username.text.trim(),
-          email: _email.text.trim(),
-          displayName: _name.text.trim(),
-          password: _password.text,
-          age: int.parse(_age.text),
-          heightCm: double.parse(_height.text.replaceAll(',', '.')),
-          weightKg: double.parse(_weight.text.replaceAll(',', '.')),
+        final age = int.parse(_age.text);
+        final height = double.parse(_height.text.replaceAll(',', '.'));
+        final weight = double.parse(_weight.text.replaceAll(',', '.'));
+        if (!widget.existingAccount && !_registered) {
+          await LocalApi.instance.register(
+            username: _username.text.trim(),
+            email: _email.text.trim(),
+            displayName: _name.text.trim(),
+            password: _password.text,
+            age: age,
+            heightCm: height,
+            weightKg: weight,
+          );
+          _registered = true;
+        }
+        final personal = HealthDisclosure(
+          questionId: 'general_health',
+          status: _health == 'Possuo uma condição'
+              ? DisclosureStatus.reported
+              : DisclosureStatus.noProblem,
+          description: _health == 'Possuo uma condição'
+              ? _personalDescription.text.trim()
+              : null,
         );
+        final family = HealthDisclosure(
+          questionId: 'family_history',
+          status: _family == 'Possuo uma condição'
+              ? DisclosureStatus.reported
+              : DisclosureStatus.noProblem,
+          description: _family == 'Possuo uma condição'
+              ? _familyDescription.text.trim()
+              : null,
+        );
+        final submission = OnboardingSubmission(
+          goal: _goal!,
+          age: age,
+          heightCm: height,
+          weightKg: weight,
+          sports: _sports.cast<SportType>(),
+          personal: [personal],
+          family: [family],
+          activityBaseline: _baseline!,
+          requiresGentleTraining: _limitation == 'Possuo uma limitação',
+          limitations: _limitation == 'Possuo uma limitação'
+              ? [
+                  PhysicalLimitation(
+                    region: _limitationRegion.text.trim(),
+                    type: _limitationType.text.trim(),
+                    intensity: int.parse(_limitationIntensity.text),
+                    note: _limitationNote.text.trim().isEmpty
+                        ? null
+                        : _limitationNote.text.trim(),
+                  ),
+                ]
+              : const [],
+          consentVersion: '0.1',
+        );
+        await ref.read(onboardingServiceProvider).save(submission);
+        if (mounted) context.go('/home');
       } on LocalApiException catch (error) {
-        _message(error.message);
-        return;
+        if (mounted) _message(error.message);
       } on FormatException {
-        _message('Confira idade, altura e peso.');
-        return;
+        if (mounted) _message('Confira idade, altura e peso.');
+      } catch (_) {
+        if (mounted) _message('Não foi possível concluir. Tente novamente.');
+      } finally {
+        if (mounted) setState(() => _saving = false);
       }
-      await ref.read(onboardingRepositoryProvider).complete();
-      if (mounted) context.go('/home');
     }
   }
 
@@ -136,7 +259,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'ETAPA ${_page + 1} / 7',
         style: Theme.of(context).textTheme.labelSmall,
       ),
-      actions: [TextButton(onPressed: _confirmExit, child: const Text('SAIR'))],
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : _confirmExit,
+          child: const Text('SAIR'),
+        ),
+      ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(2),
         child: LinearProgressIndicator(
@@ -150,6 +278,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     body: SafeArea(
       child: Column(
         children: [
+          if (_loadingProfile) const LinearProgressIndicator(),
+          if (_profileError)
+            ListTile(
+              title: const Text('Não foi possível carregar o perfil.'),
+              trailing: TextButton(
+                onPressed: _loadProfile,
+                child: const Text('TENTAR NOVAMENTE'),
+              ),
+            ),
           Expanded(
             child: PageView(
               controller: _pageController,
@@ -158,59 +295,62 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               children: [
                 _Step(
                   title: 'VAMOS COMEÇAR\nSUA JORNADA.',
-                  subtitle:
-                      'Crie seu acesso e preencha seus dados básicos uma única vez.',
+                  subtitle: widget.existingAccount
+                      ? 'Confira seus dados básicos antes de continuar.'
+                      : 'Crie seu acesso e preencha seus dados básicos uma única vez.',
                   child: Form(
                     key: _formKey,
                     child: Column(
                       children: [
-                        TextFormField(
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Nome de exibição',
+                        if (!widget.existingAccount) ...[
+                          TextFormField(
+                            controller: _name,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(
+                              labelText: 'Nome de exibição',
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().length < 2
+                                ? 'Informe pelo menos 2 caracteres.'
+                                : null,
                           ),
-                          validator: (value) =>
-                              value == null || value.trim().length < 2
-                              ? 'Informe pelo menos 2 caracteres.'
-                              : null,
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(
-                            labelText: 'E-mail',
-                            hintText: 'voce@exemplo.com',
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            decoration: const InputDecoration(
+                              labelText: 'E-mail',
+                              hintText: 'voce@exemplo.com',
+                            ),
+                            validator: _emailValidator,
                           ),
-                          validator: _emailValidator,
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          controller: _username,
-                          decoration: const InputDecoration(
-                            labelText: 'Nome de usuário',
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _username,
+                            decoration: const InputDecoration(
+                              labelText: 'Nome de usuário',
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().length < 3
+                                ? 'Informe pelo menos 3 caracteres.'
+                                : null,
                           ),
-                          validator: (value) =>
-                              value == null || value.trim().length < 3
-                              ? 'Informe pelo menos 3 caracteres.'
-                              : null,
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          controller: _password,
-                          obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Senha',
-                            hintText: 'Mínimo de 8 caracteres',
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _password,
+                            obscureText: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Senha',
+                              hintText: 'Mínimo de 8 caracteres',
+                            ),
+                            validator: (value) =>
+                                value == null || value.length < 8
+                                ? 'A senha deve ter ao menos 8 caracteres.'
+                                : null,
                           ),
-                          validator: (value) =>
-                              value == null || value.length < 8
-                              ? 'A senha deve ter ao menos 8 caracteres.'
-                              : null,
-                        ),
-                        const SizedBox(height: 10),
+                          const SizedBox(height: 10),
+                        ],
                         Row(
                           children: [
                             Expanded(
@@ -282,6 +422,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   subtitle:
                       'Pergunta demonstrativa — critérios oficiais pendentes. Não é diagnóstico.',
                   value: _health,
+                  labels: const [
+                    'Nenhuma condição relevante informada',
+                    'Possuo uma condição',
+                  ],
+                  descriptionController: _personalDescription,
+                  extra: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Sua rotina de atividade'),
+                      ChoiceChip(
+                        label: const Text('Ativa'),
+                        selected: _baseline == ActivityBaseline.active,
+                        onSelected: (_) =>
+                            setState(() => _baseline = ActivityBaseline.active),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Sedentária'),
+                        selected: _baseline == ActivityBaseline.sedentary,
+                        onSelected: (_) => setState(
+                          () => _baseline = ActivityBaseline.sedentary,
+                        ),
+                      ),
+                    ],
+                  ),
                   onChanged: (value) => setState(() => _health = value),
                 ),
                 _ChoiceStep(
@@ -289,6 +453,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   subtitle:
                       'Pergunta demonstrativa. As respostas serão tratadas como dados sensíveis.',
                   value: _family,
+                  labels: const [
+                    'Nenhuma condição relevante informada',
+                    'Possuo uma condição',
+                  ],
+                  descriptionController: _familyDescription,
                   onChanged: (value) => setState(() => _family = value),
                 ),
                 _ChoiceStep(
@@ -296,7 +465,41 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   subtitle:
                       'O aplicativo não substitui acompanhamento médico ou profissional.',
                   value: _limitation,
-                  labels: const ['Não possuo', 'Possuo — informar depois'],
+                  labels: const ['Não possuo', 'Possuo uma limitação'],
+                  extra: _limitation == 'Possuo uma limitação'
+                      ? Column(
+                          children: [
+                            TextField(
+                              controller: _limitationRegion,
+                              maxLength: 50,
+                              decoration: const InputDecoration(
+                                labelText: 'Região',
+                              ),
+                            ),
+                            TextField(
+                              controller: _limitationType,
+                              maxLength: 50,
+                              decoration: const InputDecoration(
+                                labelText: 'Tipo',
+                              ),
+                            ),
+                            TextField(
+                              controller: _limitationIntensity,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Intensidade (0 a 10)',
+                              ),
+                            ),
+                            TextField(
+                              controller: _limitationNote,
+                              maxLength: 1000,
+                              decoration: const InputDecoration(
+                                labelText: 'Observação',
+                              ),
+                            ),
+                          ],
+                        )
+                      : null,
                   onChanged: (value) => setState(() => _limitation = value),
                 ),
                 _Step(
@@ -322,12 +525,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: FilledButton(
-              onPressed: _next,
+              onPressed: _saving || _loadingProfile || _profileError
+                  ? null
+                  : _next,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(_page == 6 ? 'CONCLUIR' : 'CONTINUAR'),
-                  const Icon(Icons.arrow_forward),
+                  Text(
+                    _saving
+                        ? 'SALVANDO...'
+                        : _page == 6
+                        ? 'CONCLUIR'
+                        : 'CONTINUAR',
+                  ),
+                  if (_saving)
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    const Icon(Icons.arrow_forward),
                 ],
               ),
             ),
@@ -461,6 +679,8 @@ class _ChoiceStep extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
+    this.descriptionController,
+    this.extra,
     this.labels = const [
       'Nenhuma condição relevante informada',
       'Prefiro revisar depois',
@@ -470,30 +690,44 @@ class _ChoiceStep extends StatelessWidget {
   final String subtitle;
   final String? value;
   final ValueChanged<String?> onChanged;
+  final TextEditingController? descriptionController;
+  final Widget? extra;
   final List<String> labels;
   @override
   Widget build(BuildContext context) => _Step(
     title: title,
     subtitle: subtitle,
     child: Column(
-      children: labels.map((label) {
-        final selected = value == label;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Card(
-            color: selected ? AppColors.graphite : null,
-            child: ListTile(
-              minTileHeight: 58,
-              onTap: () => onChanged(label),
-              leading: Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? AppColors.frost : AppColors.steel,
+      children: [
+        ...labels.map((label) {
+          final selected = value == label;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Card(
+              color: selected ? AppColors.graphite : null,
+              child: ListTile(
+                minTileHeight: 58,
+                onTap: () => onChanged(label),
+                leading: Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: selected ? AppColors.frost : AppColors.steel,
+                ),
+                title: Text(label),
               ),
-              title: Text(label),
             ),
+          );
+        }),
+        if (descriptionController != null && value == labels.last)
+          TextField(
+            controller: descriptionController,
+            maxLines: 3,
+            maxLength: 1000,
+            decoration: const InputDecoration(labelText: 'Descreva a condição'),
           ),
-        );
-      }).toList(),
+        ?extra,
+      ],
     ),
   );
 }

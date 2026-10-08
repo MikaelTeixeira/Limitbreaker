@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/data/local_api.dart';
+import '../../onboarding/application/onboarding_service.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
   var _obscurePassword = true;
@@ -84,13 +86,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           _identifier.text.trim(),
                           _password.text,
                         );
+                        final hasOnboarding = isAdministrator
+                            ? true
+                            : await ref
+                                  .read(onboardingServiceProvider)
+                                  .isComplete();
                         if (!context.mounted) return;
-                        context.go(isAdministrator ? '/admin' : '/home');
+                        context.go(
+                          isAdministrator
+                              ? '/admin'
+                              : hasOnboarding
+                              ? '/home'
+                              : '/onboarding',
+                        );
                       } on LocalApiException catch (error) {
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(
                           context,
                         ).showSnackBar(SnackBar(content: Text(error.message)));
+                      } catch (_) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Não foi possível entrar. Tente novamente.',
+                            ),
+                          ),
+                        );
                       } finally {
                         if (mounted) setState(() => _saving = false);
                       }
