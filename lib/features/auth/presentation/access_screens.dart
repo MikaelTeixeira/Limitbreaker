@@ -84,13 +84,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           _identifier.text.trim(),
                           _password.text,
                         );
-                        if (mounted)
-                          context.go(isAdministrator ? '/admin' : '/home');
+                        if (!context.mounted) return;
+                        context.go(isAdministrator ? '/admin' : '/home');
                       } on LocalApiException catch (error) {
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(error.message)),
-                          );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(error.message)));
                       } finally {
                         if (mounted) setState(() => _saving = false);
                       }
@@ -232,19 +232,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           _weight.text.replaceAll(',', '.'),
                         ),
                       );
-                      if (mounted) context.go('/onboarding');
+                      if (!context.mounted) return;
+                      context.go('/onboarding');
                     } on FormatException {
-                      if (mounted)
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Confira idade, altura e peso.'),
-                          ),
-                        );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Confira idade, altura e peso.'),
+                        ),
+                      );
                     } on LocalApiException catch (error) {
-                      if (mounted)
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(error.message)));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.message)));
                     } finally {
                       if (mounted) setState(() => _saving = false);
                     }

@@ -38,7 +38,8 @@ class _AdminScreenState extends State<AdminScreen> {
           tooltip: 'Sair',
           onPressed: () async {
             await LocalApi.instance.signOut();
-            if (mounted) context.go('/login');
+            if (!context.mounted) return;
+            context.go('/login');
           },
           icon: const Icon(Icons.logout),
         ),
@@ -101,15 +102,17 @@ class _AdminScreenState extends State<AdminScreen> {
     if (title == null || title.trim().isEmpty) return;
     try {
       await LocalApi.instance.createAdminEvent(title.trim());
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Evento criado.')));
+      }
     } on LocalApiException catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
     }
   }
 }
@@ -172,8 +175,9 @@ class _AdminExercisesState extends State<_AdminExercises> {
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: _items,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done)
+        if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
+        }
         if (snapshot.hasError) return Center(child: Text('${snapshot.error}'));
         final items = snapshot.data ?? const [];
         return ListView(
@@ -228,7 +232,7 @@ class _AdminExercisesState extends State<_AdminExercises> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
-                value: category,
+                initialValue: category,
                 items: categories
                     .map(
                       (item) => DropdownMenuItem(
@@ -315,8 +319,9 @@ class _AdminUsersState extends State<_AdminUsers> {
   ) => FutureBuilder<List<Map<String, dynamic>>>(
     future: _items,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done)
+      if (snapshot.connectionState != ConnectionState.done) {
         return const Center(child: CircularProgressIndicator());
+      }
       if (snapshot.hasError) return Center(child: Text('${snapshot.error}'));
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
