@@ -33,3 +33,24 @@ No aparelho físico, use `http://<IP-LAN-do-PC>:8080` e passe essa URL no mesmo 
 5. Com API/PostgreSQL local operantes, executar `flutter run --dart-define=LOCAL_API_BASE_URL=http://10.0.2.2:8080` no emulador (ou trocar pelo IP LAN quando o servidor suportar) e `flutter build apk --debug`. O APK esperado fica em `build/app/outputs/flutter-apk/app-debug.apk`.
 
 Não foram instalados componentes nem alterados Gradle, manifests, API ou código de produto. A permissão de rede está configurada para debug/profile; conectividade HTTP Android e build permanecem pendentes de SDK e das mudanças de bind/cleartext acima.
+
+## Estado validado (2026-10-08)
+
+Ambiente instalado e **app rodando no emulador** `limitbreaker_pixel` (Pixel 7, Android 35, x86_64):
+
+- Android Studio (JDK embutido em `C:\Program Files\Android\Android Studio\jbr`), SDK em `C:\Android\Sdk` com plataformas 35, 36 e 37.0, build-tools 35.0.1/36.0.0, platform-tools, emulador e licenças. `ANDROID_HOME`, `ANDROID_SDK_ROOT` e `JAVA_HOME` definidos para o usuário; `flutter config --android-sdk` e `--jdk-dir` apontam para eles.
+- `flutter_secure_storage` 11 exige `compileSdk 37`: `android/app/build.gradle.kts` usa `compileSdk = 37`. O SDK instala a plataforma como `android-37.0`, mas o plugin procura `android-37`; foi criado um link de diretório: `mklink /J C:\Android\Sdk\platformsndroid-37 C:\Android\Sdk\platformsndroid-37.0`. Recrie-o se reinstalar o SDK.
+- `android/gradle.properties` limita o Gradle a 3 GB de heap (era 8 GB, que esgotou a memória de uma máquina de 15 GB com o emulador aberto).
+- HTTP sem TLS liberado apenas em `android/app/src/debug/AndroidManifest.xml`.
+
+Como rodar:
+
+```powershell
+emulator -avd limitbreaker_pixel
+powershell -File server\start_local_api.ps1
+flutter run -d emulator-5554 --dart-define=LOCAL_API_BASE_URL=http://10.0.2.2:8080
+```
+
+`10.0.2.2` é o `127.0.0.1` do PC visto pelo emulador, então a API continua só em loopback.
+
+Verificado no emulador: abertura, login contra a API, carga do perfil e abertura do onboarding quando `GET /me/onboarding` devolve 404. Não verificado no aparelho: onboarding completo, rotinas e histórico (cobertos por testes automatizados, não por teste manual). Celular físico continua exigindo a API fora de loopback e liberação no firewall.
