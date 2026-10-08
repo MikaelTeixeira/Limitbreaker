@@ -13,6 +13,7 @@ class WorkoutHistoryController extends ChangeNotifier {
   final LocalApi api;
   final List<Map<String, dynamic>> items = [];
   final Set<String> hidden = {};
+  final Map<String, Map<String, dynamic>> _pendingRestore = {};
   String? category;
   String? nextBefore;
   bool loading = false;
@@ -54,6 +55,12 @@ class WorkoutHistoryController extends ChangeNotifier {
       items
         ..clear()
         ..addAll(refreshed);
+      for (final pending in _pendingRestore.values) {
+        if ((category == null || category == pending['category']) &&
+            !items.any((item) => item['id'] == pending['id'])) {
+          items.add(pending);
+        }
+      }
       nextBefore = cursor;
       _sort();
       loaded = true;
@@ -113,6 +120,7 @@ class WorkoutHistoryController extends ChangeNotifier {
   }
 
   void replace(Map<String, dynamic> item) {
+    _pendingRestore.remove(item['id']);
     items.removeWhere((old) => old['id'] == item['id']);
     if (category == null || category == item['category']) items.add(item);
     _sort();
@@ -120,12 +128,21 @@ class WorkoutHistoryController extends ChangeNotifier {
   }
 
   void hide(String id) {
+    final item = find(id);
+    if (item != null) _pendingRestore[id] = item;
     hidden.add(id);
     notifyListeners();
   }
 
   void unhide(String id) {
     hidden.remove(id);
+    final pending = _pendingRestore[id];
+    if (pending != null &&
+        find(id) == null &&
+        (category == null || category == pending['category'])) {
+      items.add(pending);
+      _sort();
+    }
     notifyListeners();
   }
 }

@@ -173,14 +173,15 @@ class _WorkoutHistoryScreenState extends ConsumerState<WorkoutHistoryScreen> {
             ),
           )
           .closed
-          .then((_) {
-            if (_pendingUndo == id) _pendingUndo = null;
+          .then((reason) {
+            if (reason != SnackBarClosedReason.action && _pendingUndo == id) {
+              _pendingUndo = null;
+            }
           });
       await controller.refresh(filter: controller.category, preserve: true);
       return true;
     } catch (_) {
       controller.unhide(id);
-      await controller.refresh(filter: controller.category, preserve: true);
       if (mounted) {
         _notice('Não foi possível excluir o treino. Tente novamente.');
       }
@@ -192,18 +193,27 @@ class _WorkoutHistoryScreenState extends ConsumerState<WorkoutHistoryScreen> {
 
   Future<void> _restore(String id) async {
     if (_pendingUndo != id) return;
-    _pendingUndo = null;
     final controller = ref.read(workoutHistoryProvider);
     try {
       final restored = await ref.read(workoutApiProvider).restoreWorkout(id);
       controller.unhide(id);
       controller.replace(restored);
       await controller.refresh(filter: controller.category, preserve: true);
+      _pendingUndo = null;
       if (mounted) _notice('Treino restaurado.');
     } catch (_) {
       controller.unhide(id);
-      await controller.refresh(filter: controller.category, preserve: true);
-      if (mounted) _notice('Não foi possível restaurar o treino.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Não foi possível restaurar o treino.'),
+            action: SnackBarAction(
+              label: 'Tentar novamente',
+              onPressed: () => _restore(id),
+            ),
+          ),
+        );
+      }
     }
   }
 

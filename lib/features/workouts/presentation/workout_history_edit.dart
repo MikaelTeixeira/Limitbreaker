@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -196,6 +198,36 @@ class _WorkoutHistoryEditState extends ConsumerState<WorkoutHistoryEdit> {
     ],
   ].join('|');
 
+  List<Map<String, Object?>> _exercisePayload() => [
+    for (final exercise in _exercises)
+      {
+        'name': exercise.name.text.trim(),
+        'muscleGroup': exercise.group.text.trim(),
+        'sets': [
+          for (final set in exercise.sets)
+            {
+              'repetitions': int.parse(set.repetitions.text),
+              'loadKg': _decimal(set.load.text),
+            },
+        ],
+      },
+  ];
+
+  List<Map<String, Object?>> _originalExercises() => [
+    for (final raw in widget.item['exercises'] as List? ?? const [])
+      {
+        'name': (raw as Map)['name'],
+        'muscleGroup': raw['muscleGroup'],
+        'sets': [
+          for (final set in raw['sets'] as List? ?? const [])
+            {
+              'repetitions': (set as Map)['repetitions'],
+              'loadKg': (set['loadKg'] as num).toDouble(),
+            },
+        ],
+      },
+  ];
+
   Future<bool> _leave() async {
     if (_saving) return false;
     if (_fingerprint() == _original) return true;
@@ -310,35 +342,38 @@ class _WorkoutHistoryEditState extends ConsumerState<WorkoutHistoryEdit> {
       );
       if (proceed != true || !mounted) return;
     }
+    final date = _parsedDate()!;
+    final original = widget.item;
+    final payload = <String, Object?>{};
+    if (_category != original['category']) payload['category'] = _category;
+    if (!date.isAtSameMomentAs(
+      DateTime.parse(original['performed_at'] as String),
+    )) {
+      payload['performedAt'] = date.toUtc().toIso8601String();
+    }
+    final duration = int.parse(_duration.text);
+    if (duration != original['duration_seconds']) {
+      payload['durationSeconds'] = duration;
+    }
+    final distance = _category == 'strength' ? null : _decimal(_distance.text);
+    if (distance != original['distance_meters']) {
+      payload['distanceMeters'] = distance;
+    }
+    final exercises = _category == 'strength'
+        ? _exercisePayload()
+        : <Map<String, Object?>>[];
+    if (jsonEncode(exercises) != jsonEncode(_originalExercises())) {
+      payload['exercises'] = exercises;
+    }
+    if (payload.isEmpty) {
+      setState(() => _allowPop = true);
+      Navigator.pop(context);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
-    final date = _parsedDate()!;
-    final payload = <String, Object?>{
-      'category': _category,
-      'performedAt': date.toUtc().toIso8601String(),
-      'durationSeconds': int.parse(_duration.text),
-      'distanceMeters': _category == 'strength'
-          ? null
-          : _decimal(_distance.text),
-      'exercises': _category == 'strength'
-          ? [
-              for (final exercise in _exercises)
-                {
-                  'name': exercise.name.text.trim(),
-                  'muscleGroup': exercise.group.text.trim(),
-                  'sets': [
-                    for (final set in exercise.sets)
-                      {
-                        'repetitions': int.parse(set.repetitions.text),
-                        'loadKg': _decimal(set.load.text),
-                      },
-                  ],
-                },
-            ]
-          : <Object>[],
-    };
     try {
       final saved = await ref
           .read(workoutApiProvider)
