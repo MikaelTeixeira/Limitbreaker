@@ -65,3 +65,19 @@ Este projeto usa uma organização simples por responsabilidade. A ideia é que 
 - `flutter.bat`: wrapper Windows versionado que encaminha o comando Flutter somente depois de a API local estar disponível.
 - `database/migrations/`: migrações do PostgreSQL local usado no desenvolvimento.
 - `supabase/migrations/`: migrações separadas para uma futura integração Supabase.
+
+## Arquivos adicionados nos blocos A–C
+
+- `lib/features/onboarding/application/onboarding_service.dart` e `onboarding_submission.dart`: envio e coordenação do onboarding com API local.
+- `lib/features/workouts/application/routine_providers.dart`: providers das operações de rotinas e treinos.
+- `lib/features/workouts/application/history_provider.dart`: estado de carregamento, paginação, edição e exclusão/restauração do histórico.
+- `lib/features/workouts/presentation/routine_home_section.dart`: rotinas salvas e ações de repetição/remoção.
+- `lib/features/workouts/presentation/workout_history_screen.dart` e `workout_history_edit.dart`: listagem e edição do histórico.
+- `lib/shared/data/local_api.dart`: chamadas HTTP para onboarding, sugestões, rotinas, último treino e histórico.
+- `server/lib/http/onboarding_routes.dart`, `server/lib/onboarding/{onboarding_data,onboarding_store,onboarding_validator,workout_catalog}.dart`: endpoints, validação, persistência e catálogo local do onboarding/sugestões.
+- `server/lib/http/routine_routes.dart`, `server/lib/routines/{exercise_parser,routine_store}.dart`: API e persistência de rotinas/último treino.
+- `server/lib/http/workout_routes.dart`, `server/lib/workouts/workout_store.dart`: criação, histórico paginado, PATCH parcial, exclusão lógica e restauração de treinos.
+- `server/bin/server.dart`: composição das rotas da API local.
+- `database/migrations/202608170004_onboarding_persistence.sql`, `202608170005_saved_routines.sql`, `202608170006_workout_exercise_position.sql`, `202608170007_workout_history_edit.sql`: esquema necessário para os fluxos descritos.
+
+Os arquivos `server/test/**` e `test/**` cobrem esses fluxos, mas pertencem à trilha de QA. Veja `docs/DEVELOPMENT_LOG.md` para commits e estado dos blocos.

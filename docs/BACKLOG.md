@@ -2,46 +2,33 @@
 
 ## Estado consolidado
 
-- Fase 1 — Fundação e vertical slice: concluída.
-- Fase 2 — Treinos e atividades: concluída no fluxo principal; edição, imagens e recordes ampliados permanecem pendentes.
-- Fase 3 — Social e conquistas: em desenvolvimento.
-- Fase 4A — Backend local: concluída para autenticação, perfil autenticado e persistência de treinos.
-- Fase 4B — Backend remoto: planejada; inclui Supabase, Google OAuth, sincronização ampliada, fotos e tempo real.
-- Fase 5 — Inteligência e personalização: fora do escopo imediato.
+- **Implementado — Fase 1:** fundação Flutter, navegação, onboarding, telas demonstrativas e ranking provisório.
+- **Implementado — Fase 2:** registro e histórico de treinos; o fluxo hoje persiste na API PostgreSQL local.
+- **Implementado — Fase 4A / blocos A–C:** onboarding via API, sugestões locais do servidor, rotinas salvas/repetição do último treino e histórico filtrável/paginado com edição e exclusão recuperável. Ver `docs/fases/F0-blocos-A-C.md`.
+- **Pendente:** fechamento e revalidação do build Android no ambiente atual; revisar backlog social e de produto abaixo.
+- **Adiado por decisão:** modo offline com Drift e integração Supabase (ADRs 012–013).
 
-## Implementado — Fase 1
+## Implementado — blocos A–C
 
-- Projeto Flutter Android/iOS e design system provisório.
-- Abertura com fade, boas-vindas e onboarding local.
-- Navegação inferior com cinco destinos.
-- Dashboard, Ranking, Amigos, Conquistas e Perfil demonstrativos.
-- Ranking ponderado e dois gráficos poligonais.
-- Contratos de repositório, mocks e estados de loading/erro/vazio essenciais.
-- Testes de domínio, fluxo e regressão visual.
+- A: persistência autenticada do onboarding na API local e carregamento de sugestões servidas localmente; interface não exibe mensagem crua da API.
+- B: CRUD de rotinas, repetição do último treino e séries/exercícios em ordem; exclusão recuperável por 60 s.
+- C: histórico com filtro e paginação, edição por PATCH parcial, exclusão lógica e restauração por 60 s sem renovar a posição original; falha de restauração permanece recuperável na interface.
 
-## Próximo
+## Pendente
 
-- Revalidação do build APK no toolchain Android local.
-- Refinamento de acessibilidade com leitores de tela reais.
-- Persistir onboarding e sugestões de treino na API local PostgreSQL.
-- Fase 3: convites locais, amizades, chat demonstrativo e conquistas completas.
-- Completar edição de treinos e perfil, imagens de execução e recordes por modalidade.
-- Sugestão de treino: usar rotinas pré-definidas conforme as preferências até a contratação de uma chave de API; depois substituir por IA via backend, sem chave no Flutter.
+- Revalidar `flutter build apk --debug` com toolchain Android funcional.
+- Completar convites, QR real, chat, grupos, conquistas e notificações.
+- Definir normalização oficial do Ranking por modalidade e tratamento oficial para menos de três categorias.
+- Definir conteúdo final de questionários, termos, níveis e nomes do Ranking.
+- Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
+- Configurar Google OAuth e callbacks/deep links se o fluxo entrar no escopo.
 
-## Planejado — Próximas fases
+## Proposto ou adiado
 
-- Fase 3: convites, QR real, chat, grupos, conquistas completas e notificações.
-- Fase 4B: Supabase, Google OAuth, sincronização ampliada, fotos e tempo real.
-
-## Pendente de decisão
-
-- Normalização oficial por modalidade.
-- Regra oficial para menos de três categorias.
-- Questionários de saúde e histórico familiar.
-- Textos jurídicos, níveis e nomes de Ranking.
-- Arquitetura do backend remoto, migração/sincronização com Supabase e política formal de LGPD.
-- Credenciais OAuth do Google, URLs de callback e deep links para Android/iOS.
+- Supabase, autenticação OAuth e sincronização remota: adiados (ADR-013); não declarar integração implementada.
+- Offline-first com Drift: adiado por decisão do usuário (ADR-012); o protótipo depende da API local.
+- IA para sugestões: proposta futura, condicionada a backend e chave segura; atualmente as sugestões são pré-definidas.
 
 ## Fora do MVP
 
-- Pagamentos, anúncios, IA, diagnóstico, integrações com relógios, Google Fit/Apple Health, painel web e algoritmo fisiológico definitivo.
+Pagamentos, anúncios, diagnóstico, integrações com relógios/Google Fit/Apple Health, painel web e algoritmo fisiológico definitivo.

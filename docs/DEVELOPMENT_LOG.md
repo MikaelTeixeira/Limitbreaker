@@ -96,3 +96,11 @@
 - Corrigido o preflight CORS para permitir `PATCH` e `DELETE` no painel administrativo web.
 - Versionado o wrapper Windows que prepara a API local antes de encaminhar `flutter run`.
 - Adicionado seed idempotente por `server/.env` para criar ou promover a conta administrativa sem versionar senha.
+
+## 2026-10-07 — Blocos A–C: fechamento do protótipo Android
+
+- **Bloco A** — `43e9ca0`, `0b219ac`, `5ef4879`: onboarding persistido por endpoints autenticados da API local, sugestões servidas pelo backend e mensagem segura em falha de API. O código confirma submissão e carregamento; dados sensíveis seguem as regras locais do backend.
+- **Bloco B** — `9705be2`, `6924f54`, `c989e3d`: rotinas salvas, último treino, séries ordenadas e exclusão recuperável; correção de falha de restauração e diálogo de renomeação.
+- **Bloco C** — `2286d2e`, `8b0a0c8`, `57590bf`: histórico com filtros/paginação, edição, exclusão lógica e restauração em janela de 60 s; PATCH parcial e falha de restauração recuperável.
+- Verificações automatizadas correspondentes foram acrescentadas nos commits do servidor e app; este registro não executa QA novo.
+- Offline-first com Drift e integração Supabase permanecem adiados por decisão do usuário (ADRs-012/013).

@@ -43,3 +43,23 @@ O Ranking apresenta Bronze, Prata, Ouro, Diamante e Platina, cada qual com três
 ## ADR-011 — Administração autorizada pelo servidor
 
 O tipo de conta fica em `users.user_type`, com os papéis `standard` e `administrator`. A tela administrativa é separada da navegação comum, mas as operações críticas também exigem uma sessão de administrador validada na API.
+
+## ADR-012 — Offline-first com Drift adiado
+
+**Estado: adiado por decisão do usuário.** O protótipo atual usa a API PostgreSQL local e não oferece operação offline. Drift e sincronização não estão implementados nesta etapa.
+
+## ADR-013 — Supabase adiado
+
+**Estado: adiado.** A API local permanece como backend do protótipo Android. Migração para Supabase, OAuth Google e sincronização remota não estão implementadas.
+
+## ADR-014 — Exclusão lógica e restauração curta
+
+Treinos e rotinas são excluídos logicamente e podem ser restaurados em até 60 segundos. Restaurar um treino remove `deleted_at`, sem alterar `performed_at` nem renovar sua posição cronológica original no histórico.
+
+## ADR-015 — Edição parcial de treino via PATCH
+
+A edição envia apenas os campos alterados. Campos omitidos preservam o valor atual; quando `exercises` é enviado, sua lista e séries substituem integralmente o conteúdo anterior. O backend valida o estado resultante.
+
+## ADR-016 — Erros de API apresentados com mensagem segura
+
+Mensagens cruas retornadas pela API ou exceções técnicas não são exibidas ao usuário. A interface apresenta texto seguro e apropriado à operação; detalhes técnicos não devem vazar para a mensagem visível.
