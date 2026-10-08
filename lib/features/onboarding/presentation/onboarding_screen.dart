@@ -229,8 +229,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
         await ref.read(onboardingServiceProvider).save(submission);
         if (mounted) context.go('/home');
-      } on LocalApiException catch (error) {
-        if (mounted) _message(error.message);
+      } on LocalApiException {
+        if (mounted) _message('Não foi possível salvar. Tente novamente.');
       } on FormatException {
         if (mounted) _message('Confira idade, altura e peso.');
       } catch (_) {
