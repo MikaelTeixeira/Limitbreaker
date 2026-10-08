@@ -270,7 +270,7 @@ class PostgresRoutineStore implements RoutineStore {
   ) async {
     final owned = await _db.execute(
       Sql.named(
-        "select 1 from workout_sessions where id = @s and profile_id = @p and category = 'strength'",
+        "select 1 from workout_sessions where id = @s and profile_id = @p and category = 'strength' and deleted_at is null",
       ),
       parameters: {'s': sessionId, 'p': profileId},
     );
@@ -353,7 +353,7 @@ class PostgresRoutineStore implements RoutineStore {
   Future<LastWorkout?> lastWorkout(String profileId, String category) async {
     final head = await _db.execute(
       Sql.named(
-        'select id::text, category, performed_at, duration_seconds, distance_meters::float8 from workout_sessions where profile_id = @p and category = @c order by performed_at desc, created_at desc limit 1',
+        'select id::text, category, performed_at, duration_seconds, distance_meters::float8 from workout_sessions where profile_id = @p and category = @c and deleted_at is null order by performed_at desc, created_at desc limit 1',
       ),
       parameters: {'p': profileId, 'c': category},
     );

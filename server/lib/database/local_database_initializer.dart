@@ -21,6 +21,7 @@ class LocalDatabaseInitializer {
     '202608170004_onboarding_persistence.sql',
     '202608170005_saved_routines.sql',
     '202608170006_workout_exercise_position.sql',
+    '202608170007_workout_history_edit.sql',
   ];
 
   /// Cria o banco e aplica as migrações pendentes para a URL informada.
