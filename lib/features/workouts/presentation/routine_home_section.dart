@@ -88,7 +88,8 @@ class _RoutineHomeSectionState extends ConsumerState<RoutineHomeSection> {
         ],
       ),
     );
-    name.dispose();
+    // Sem dispose manual: o campo ainda usa o controlador durante a animação
+    // de saída do diálogo; sem ouvintes, ele é coletado normalmente.
     if (result == null || !mounted) return;
     if (result.length < 2 || result.length > 60) {
       _notice('Use de 2 a 60 caracteres.');
@@ -146,9 +147,10 @@ class _RoutineHomeSectionState extends ConsumerState<RoutineHomeSection> {
       ref.invalidate(savedRoutinesProvider);
       _notice('Rotina restaurada.');
     } catch (_) {
-      if (mounted) {
-        _notice('Não foi possível restaurar a rotina. Tente novamente.');
-      }
+      if (!mounted) return;
+      setState(() => _hidden.remove(id));
+      ref.invalidate(savedRoutinesProvider);
+      _notice('Não foi possível restaurar a rotina. Tente novamente.');
     }
   }
 
