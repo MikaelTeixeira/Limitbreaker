@@ -7,7 +7,11 @@ import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
 import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
+import 'package:limit_breaker_local_api/http/routine_routes.dart';
+import 'package:limit_breaker_local_api/http/workout_routes.dart';
 import 'package:limit_breaker_local_api/onboarding/onboarding_store.dart';
+import 'package:limit_breaker_local_api/routines/routine_store.dart';
+import 'package:limit_breaker_local_api/workouts/workout_store.dart';
 import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -26,6 +30,14 @@ Future<void> main() async {
     resolveProfile: api._profileId,
     store: PostgresOnboardingStore(db),
   );
+  final routines = RoutineRoutes(
+    resolveProfile: api._profileId,
+    store: PostgresRoutineStore(db),
+  );
+  final workouts = WorkoutRoutes(
+    resolveProfile: api._profileId,
+    store: PostgresWorkoutStore(db),
+  );
   final router = Router()
     ..get('/health', api.health)
     ..post('/auth/register', api.register)
@@ -34,8 +46,15 @@ Future<void> main() async {
     ..get('/me/onboarding', onboarding.get)
     ..put('/me/onboarding', onboarding.put)
     ..get('/me/workout-suggestions', onboarding.suggestions)
-    ..get('/workouts', api.listWorkouts)
-    ..post('/workouts', api.createWorkout)
+    ..get('/workouts', workouts.list)
+    ..post('/workouts', workouts.create)
+    ..get('/workouts/last', routines.lastWorkout)
+    ..get('/routines', routines.list)
+    ..post('/routines', routines.create)
+    ..post('/routines/from-workout/<sessionId>', routines.fromWorkout)
+    ..post('/routines/<id>/restore', routines.restore)
+    ..patch('/routines/<id>', routines.rename)
+    ..delete('/routines/<id>', routines.delete)
     ..get('/admin/exercises', api.adminExercises)
     ..get('/admin/categories', api.adminCategories)
     ..post('/admin/exercises', api.createExercise)
@@ -177,90 +196,6 @@ class _Api {
       parameters: {'id': id},
     );
     return result.isEmpty ? _unauthorized() : _ok(result.first.toColumnMap());
-  }
-
-  /// Lista os treinos registrados pelo perfil autenticado.
-  Future<Response> listWorkouts(Request request) async {
-    final id = await _profileId(request);
-    if (id == null) return _unauthorized();
-    final rows = await db.execute(
-      Sql.named(
-        'select id, category, performed_at, duration_seconds, distance_meters from workout_sessions where profile_id = @id order by performed_at desc',
-      ),
-      parameters: {'id': id},
-    );
-    return _ok({'items': rows.map((row) => row.toColumnMap()).toList()});
-  }
-
-  /// Valida e grava uma sessão de treino, incluindo exercícios e séries.
-  Future<Response> createWorkout(Request request) async {
-    final profileId = await _profileId(request);
-    final body = await _body(request);
-    if (profileId == null) return _unauthorized();
-    final category = _text(body?['category'], 3, 20);
-    final duration = _int(body?['durationSeconds'], 0, 86400) ?? 0;
-    final distance = body?['distanceMeters'] == null
-        ? null
-        : _number(body?['distanceMeters'], 0.01, 1000000);
-    final exercises = body?['exercises'];
-    if (!const {
-          'strength',
-          'running',
-          'cycling',
-          'swimming',
-        }.contains(category) ||
-        (category == 'strength' && exercises is! List) ||
-        (category != 'strength' && distance == null))
-      return _bad('Dados do treino inválidos.');
-    final session = await db.runTx((tx) async {
-      final inserted = await tx.execute(
-        Sql.named(
-          'insert into workout_sessions (profile_id, category, performed_at, duration_seconds, distance_meters) values (@profile, @category, now(), @duration, @distance) returning id',
-        ),
-        parameters: {
-          'profile': profileId,
-          'category': category,
-          'duration': duration,
-          'distance': distance,
-        },
-      );
-      final id = inserted.first[0].toString();
-      if (category == 'strength')
-        for (final raw in exercises as List) {
-          if (raw is! Map) throw const FormatException();
-          final name = _text(raw['name'], 2, 100);
-          final group = _text(raw['muscleGroup'], 2, 50);
-          final sets = _int(raw['sets'], 1, 100);
-          final reps = _int(raw['repetitions'], 1, 1000);
-          final load = _number(raw['loadKg'], 0, 2000);
-          if (name == null ||
-              group == null ||
-              sets == null ||
-              reps == null ||
-              load == null)
-            throw const FormatException();
-          final exercise = await tx.execute(
-            Sql.named(
-              'insert into workout_exercises (workout_session_id, exercise_name, muscle_group) values (@session, @name, @group) returning id',
-            ),
-            parameters: {'session': id, 'name': name, 'group': group},
-          );
-          for (var i = 1; i <= sets; i++)
-            await tx.execute(
-              Sql.named(
-                'insert into workout_sets (workout_exercise_id, set_number, repetitions, load_kg) values (@exercise, @number, @reps, @load)',
-              ),
-              parameters: {
-                'exercise': exercise.first[0],
-                'number': i,
-                'reps': reps,
-                'load': load,
-              },
-            );
-        }
-      return id;
-    });
-    return _ok({'id': session}, status: 201);
   }
 
   /// Lista exercícios e suas categorias para usuários administradores.

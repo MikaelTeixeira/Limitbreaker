@@ -15,6 +15,14 @@ O banco local `limitbreaker` usa o PostgreSQL instalado na máquina para desenvo
 - `users` e `local_sessions`: contas com nome de usuário, hash bcrypt e vínculo opcional ao perfil físico; sessões locais mantêm apenas o hash do token.
 - `workout_sessions`, `workout_exercises` e `workout_sets`: lançamentos de treino, exercícios, séries, repetições e cargas.
 - `exercise_categories` e `exercises`: catálogo de categorias musculares e exercícios de academia. `exercises.exercise_category_id` referencia `exercise_categories.id`.
+- `routines`, `routine_exercises` e `routine_sets` (migração `202608170005_saved_routines.sql`): rotinas salvas de treino.
+  - `routines`: `id`, `profile_id` (FK `app_profiles`, cascade), `name` (2–60, sem espaços nas pontas), `category` (strength|running|cycling|swimming, padrão strength), `created_at`, `updated_at`, `deleted_at` (exclusão lógica). Índice único parcial `(profile_id, lower(name)) where deleted_at is null`: nome único por perfil, sem diferenciar maiúsculas, entre rotinas não excluídas (o nome pode ser reutilizado após excluir). Índice `(profile_id, updated_at desc) where deleted_at is null`.
+  - `routine_exercises`: `id`, `routine_id` (FK, cascade), `position` (1–50, único por rotina; mantém a ordem, que `workout_exercises` não tem), `exercise_name` (2–100), `muscle_group` (2–50).
+  - `routine_sets`: `id`, `routine_exercise_id` (FK, cascade), `set_number` (1–100), `repetitions` (1–1000), `load_kg` (0–2000), único por `(routine_exercise_id, set_number)`.
+  - Não há constraint de quantidade de rotinas por perfil nem de séries por exercício além dos limites acima; essa regra, se existir, fica na API. A migração é idempotente (`if not exists`).
+  - Limites na API (não no banco): 50 rotinas ativas por perfil e 30 séries por exercício (422 com `fields`). Exclusão (`DELETE`) e restauração (`POST /routines/<id>/restore`, janela de 60 s) só alteram `deleted_at`; `updated_at` não muda, então a rotina volta à posição original na lista (ordenada por `updated_at desc`). `PATCH /routines/<id>` renomeia e renova `updated_at`.
+- `workout_exercises.position` (migração `202608170006_workout_exercise_position.sql`, idempotente): ordem do exercício na sessão (>= 1, único por `(workout_session_id, position)`). Linhas antigas foram preenchidas por `id`, ordem que não era garantida; sessões novas gravam a ordem enviada. `GET /workouts`, `GET /workouts/last` e rotinas criadas a partir de treino leem por `position` e `set_number`.
+- `POST /workouts` aceita, por exercício, o formato antigo (`sets` inteiro + `repetitions` + `loadKg`) ou `sets:[{repetitions,loadKg}]` com carga própria por série (1–100 séries, até 50 exercícios). `GET /workouts` agora devolve `exercises` em cada item.
 
 ## Segurança
 
