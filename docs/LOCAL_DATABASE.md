@@ -8,6 +8,10 @@ O banco local `limitbreaker` usa o PostgreSQL instalado na máquina para desenvo
 - `health_assessments`: perfil de treino, nível de atividade, consentimento e indicação de treino adaptado.
 - `health_disclosures`: respostas pessoais e histórico familiar, incluindo a descrição fornecida pela pessoa.
 - `workout_suggestions`: sugestão gerada para o perfil, modalidade e grupo muscular escolhidos.
+- `health_assessments.consent_accepted_at` (migração `202608170004`): momento do aceite; a versão fica em `consent_version`.
+- `onboarding_profiles`: objetivo principal (`primary_goal`: gain_muscle, lose_fat, conditioning, sports_performance, health, maintain_fitness) e `completed_at`; uma linha por perfil.
+- `sport_priorities`: três modalidades por perfil (`priority` 1–3 com `weight_percent` 75/15/10, `sport` em strength, running, cycling, swimming, football, martial_arts), únicas por perfil e prioridade. Que existam exatamente três linhas é validado pela API na mesma transação (não há constraint).
+- `physical_limitations`: limitações (`region`, `limitation_type`, `intensity` 0–10, `note`) ligadas a `health_assessments`. Dado de saúde: nunca em log.
 - `users` e `local_sessions`: contas com nome de usuário, hash bcrypt e vínculo opcional ao perfil físico; sessões locais mantêm apenas o hash do token.
 - `workout_sessions`, `workout_exercises` e `workout_sets`: lançamentos de treino, exercícios, séries, repetições e cargas.
 - `exercise_categories` e `exercises`: catálogo de categorias musculares e exercícios de academia. `exercises.exercise_category_id` referencia `exercise_categories.id`.
@@ -15,7 +19,7 @@ O banco local `limitbreaker` usa o PostgreSQL instalado na máquina para desenvo
 ## Segurança
 
 - O APK Flutter não recebe senha, string de conexão PostgreSQL, nem credenciais administrativas.
-- A API local autenticada em `server/` valida a identidade e grava apenas os dados do perfil autenticado. A próxima ampliação é persistir onboarding e sugestões de treino pela mesma fronteira.
+- A API local autenticada em `server/` valida a identidade e grava apenas os dados do perfil autenticado.
 - A migração local é separada da migração Supabase em `supabase/migrations/`, pois a segunda depende de `auth.users` e RLS do Supabase.
 - Não registre respostas de saúde em logs, analytics ou mensagens de erro.
 
@@ -77,6 +81,16 @@ substituída quando `ADMIN_RESET_PASSWORD=true` estiver definido explicitamente.
 Não versione `server/.env` nem compartilhe suas credenciais.
 
 Use `http://127.0.0.1:8080/health` para verificar a integração PostgreSQL. A API local expõe cadastro, login, perfil autenticado e criação/listagem de treinos. Os endpoints de treino exigem `Authorization: Bearer <token>` e gravam somente no perfil da sessão autenticada.
+
+## Endpoints de onboarding (implementado, `server/lib/http/onboarding_routes.dart`)
+
+Todos exigem `Authorization: Bearer <token>`; o perfil vem sempre da sessão, e `profileId`/`userId` no corpo são ignorados. Sem token válido: `401`. Erros seguem `{error, code, fields?}`; `fields` traz só mensagens fixas, nunca o valor enviado.
+
+- `GET /me/onboarding`: `200` com objetivo, perfil físico, modalidades (prioridade e peso 75/15/10), saúde e consentimento; `404 onboarding_not_found` se ainda não concluído.
+- `PUT /me/onboarding`: substitui tudo de forma atômica e atualiza idade/altura/peso em `app_profiles`. Corpo: `goal`, `profile{age,heightCm,weightKg}`, `sports[3]` (distintas, primária primeiro), `health{activityBaseline,requiresGentleTraining,trainingProfile 1-4 (4 só com treino adaptado),personal[],family[],limitations[]?}` (cada declaração: `questionId`, `status` no_problem|reported, `description` 3-1000 apenas se reported) e `consent{accepted:true,version}`; o horário do aceite é do servidor. `422 validation_failed`, `400 invalid_json`, `413` acima de 64 KB.
+- `GET /me/workout-suggestions`: rotinas fixas (sem IA) por modalidade principal; o perfil de treino define intensidade e duração. `404` sem onboarding.
+- CORS libera `PUT`. Erros internos retornam `500 internal_error` genérico.
+- Pendente: os testes em `server/test/http/onboarding_routes_test.dart` usam repositório em memória; o SQL de `PostgresOnboardingStore` não foi exercitado contra um PostgreSQL real.
 
 Para rodar no Windows ou navegador, o Flutter usa `http://127.0.0.1:8080` por padrão. Em emulador Android, use:
 

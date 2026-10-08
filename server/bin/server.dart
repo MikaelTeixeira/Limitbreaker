@@ -6,6 +6,8 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
+import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
+import 'package:limit_breaker_local_api/onboarding/onboarding_store.dart';
 import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -20,11 +22,18 @@ Future<void> main() async {
     url.contains('?') ? '$url&sslmode=disable' : '$url?sslmode=disable',
   );
   final api = _Api(db);
+  final onboarding = OnboardingRoutes(
+    resolveProfile: api._profileId,
+    store: PostgresOnboardingStore(db),
+  );
   final router = Router()
     ..get('/health', api.health)
     ..post('/auth/register', api.register)
     ..post('/auth/login', api.login)
     ..get('/me', api.me)
+    ..get('/me/onboarding', onboarding.get)
+    ..put('/me/onboarding', onboarding.put)
+    ..get('/me/workout-suggestions', onboarding.suggestions)
     ..get('/workouts', api.listWorkouts)
     ..post('/workouts', api.createWorkout)
     ..get('/admin/exercises', api.adminExercises)
@@ -436,7 +445,7 @@ class _Api {
       ),
       parameters: {'hash': hash},
     );
-    return row.isEmpty ? null : row.first[0].toString();
+    return row.isEmpty ? null : row.first[0]?.toString();
   }
 
   /// Confirma que a sessão pertence a uma conta administradora ativa.
