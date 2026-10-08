@@ -41,6 +41,11 @@ final appRouterProvider = Provider<GoRouter>(
           initialCategory: state.uri.queryParameters['category'] == 'strength'
               ? TrainingCategory.strength
               : null,
+          initialExercises: state.extra is List
+              ? (state.extra as List)
+                    .map((item) => Map<String, dynamic>.from(item as Map))
+                    .toList()
+              : null,
         ),
       ),
       GoRoute(

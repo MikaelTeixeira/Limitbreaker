@@ -6,11 +6,17 @@ import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../application/routine_providers.dart';
 import '../../exercises/data/exercise_catalog.dart';
 
 class WorkoutRegistrationScreen extends ConsumerStatefulWidget {
-  const WorkoutRegistrationScreen({super.key, this.initialCategory});
+  const WorkoutRegistrationScreen({
+    super.key,
+    this.initialCategory,
+    this.initialExercises,
+  });
   final TrainingCategory? initialCategory;
+  final List<Map<String, dynamic>>? initialExercises;
 
   @override
   ConsumerState<WorkoutRegistrationScreen> createState() =>
@@ -25,11 +31,20 @@ class _WorkoutRegistrationScreenState
   final _duration = TextEditingController();
   final _distance = TextEditingController();
   final _pace = TextEditingController();
+  String? _completedWorkoutId;
+  bool _busy = false;
+  bool _routineSaved = false;
+  final _routineName = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _category = widget.initialCategory;
+    for (final item
+        in widget.initialExercises ?? const <Map<String, dynamic>>[]) {
+      final sets = (item['sets'] as List?) ?? const [];
+      _exercises.add(_ExerciseDraft.fromSnapshot(item, sets));
+    }
   }
 
   @override
@@ -37,6 +52,7 @@ class _WorkoutRegistrationScreenState
     _duration.dispose();
     _distance.dispose();
     _pace.dispose();
+    _routineName.dispose();
     for (final draft in _exercises) {
       draft.dispose();
     }
@@ -50,8 +66,10 @@ class _WorkoutRegistrationScreenState
       );
       return;
     }
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      await LocalApi.instance.createWorkout({
+      final workoutId = await ref.read(workoutApiProvider).createWorkout({
         'category': 'strength',
         'durationSeconds': 0,
         'exercises': _exercises
@@ -59,19 +77,33 @@ class _WorkoutRegistrationScreenState
               (item) => {
                 'name': item.exercise.name,
                 'muscleGroup': item.exercise.muscleGroup,
-                'sets': int.parse(item.sets.text),
-                'repetitions': int.parse(item.repetitions.text),
-                'loadKg': double.parse(item.load.text.replaceAll(',', '.')),
+                'sets': item.sets
+                    .map(
+                      (set) => {
+                        'repetitions': int.parse(set.repetitions.text),
+                        'loadKg': double.parse(
+                          set.load.text.replaceAll(',', '.'),
+                        ),
+                      },
+                    )
+                    .toList(),
               },
             )
             .toList(),
       });
-    } on LocalApiException catch (error) {
-      _message(error.message);
+      if (!mounted) return;
+      setState(() => _completedWorkoutId = workoutId);
+      _routineName.text = _exercises.first.exercise.muscleGroup;
+    } catch (_) {
+      if (mounted) {
+        _message('Não foi possível salvar o treino. Tente novamente.');
+      }
       return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
     ref.invalidate(workoutSessionsProvider);
-    if (mounted) Navigator.of(context).pop();
+    ref.invalidate(lastStrengthWorkoutProvider);
   }
 
   Future<void> _finalizeActivity() async {
@@ -99,13 +131,15 @@ class _WorkoutRegistrationScreenState
       distanceKm = metres / 1000;
     }
     try {
-      await LocalApi.instance.createWorkout({
+      await ref.read(workoutApiProvider).createWorkout({
         'category': category.name,
         'durationSeconds': minutes * 60,
         'distanceMeters': distanceKm * 1000,
       });
-    } on LocalApiException catch (error) {
-      _message(error.message);
+    } catch (_) {
+      if (mounted) {
+        _message('Não foi possível salvar o treino. Tente novamente.');
+      }
       return;
     }
     ref.invalidate(activitiesProvider);
@@ -126,6 +160,37 @@ class _WorkoutRegistrationScreenState
 
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _saveRoutine() async {
+    if (_busy) return;
+    final name = _routineName.text.trim();
+    if (name.length < 2 || name.length > 60) {
+      _message('Use de 2 a 60 caracteres.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(workoutApiProvider)
+          .saveRoutineFromWorkout(_completedWorkoutId!, name);
+      ref.invalidate(savedRoutinesProvider);
+      if (mounted) setState(() => _routineSaved = true);
+    } on LocalApiException catch (error) {
+      if (mounted) {
+        _message(
+          error.code == 'routine_name_taken'
+              ? 'Você já tem uma rotina com esse nome. Escolha outro nome.'
+              : 'Não foi possível salvar a rotina. Tente novamente.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        _message('Não foi possível salvar a rotina. Tente novamente.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _addExercise() async {
     final group = _muscleGroup;
@@ -151,7 +216,32 @@ class _WorkoutRegistrationScreenState
     body: ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        if (_category == null) ...[
+        if (_completedWorkoutId != null) ...[
+          Text(
+            'Treino concluído.',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 16),
+          if (_routineSaved) const Text('Rotina salva.'),
+          if (!_routineSaved) ...[
+            TextField(
+              key: const Key('routineNameField'),
+              controller: _routineName,
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: 'Nome da rotina'),
+            ),
+            FilledButton(
+              key: const Key('saveAsRoutineButton'),
+              onPressed: _busy ? null : _saveRoutine,
+              child: const Text('Salvar como rotina'),
+            ),
+          ],
+          TextButton(
+            key: const Key('finishWorkoutButton'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(_routineSaved ? 'Ver minhas rotinas' : 'Agora não'),
+          ),
+        ] else if (_category == null) ...[
           const SectionHeading(
             'Qual treino foi feito?',
             eyebrow: 'Escolha uma modalidade',
@@ -219,7 +309,8 @@ class _WorkoutRegistrationScreenState
     ),
     const SizedBox(height: 16),
     FilledButton.icon(
-      onPressed: _finalizeStrength,
+      onPressed: _busy ? null : _finalizeStrength,
+      key: const Key('completeStrengthWorkoutButton'),
       icon: const Icon(Icons.check),
       label: const Text('FINALIZAR TREINO'),
     ),
@@ -264,43 +355,82 @@ class _WorkoutRegistrationScreenState
 }
 
 class _ExerciseDraft {
-  _ExerciseDraft(this.exercise);
+  _ExerciseDraft(this.exercise)
+    : sets = [_SetDraft(10, 0), _SetDraft(10, 0), _SetDraft(10, 0)];
+  _ExerciseDraft.fromSnapshot(Map<String, dynamic> item, List<dynamic> snapshot)
+    : exercise = Exercise(
+        id: '${item['name']}-${item['muscleGroup']}',
+        name: item['name'] as String,
+        muscleGroup: item['muscleGroup'] as String,
+      ),
+      sets = snapshot.map((set) {
+        final data = Map<String, dynamic>.from(set as Map);
+        return _SetDraft(
+          (data['repetitions'] as num).toInt(),
+          (data['loadKg'] as num).toDouble(),
+        );
+      }).toList();
   final Exercise exercise;
-  final sets = TextEditingController(text: '3');
-  final repetitions = TextEditingController(text: '10');
-  final load = TextEditingController(text: '0');
+  final List<_SetDraft> sets;
 
   bool get isValid {
-    final parsedLoad = double.tryParse(load.text.replaceAll(',', '.'));
-    return (int.tryParse(sets.text) ?? 0) > 0 &&
-        (int.tryParse(repetitions.text) ?? 0) > 0 &&
-        parsedLoad != null &&
-        parsedLoad >= 0;
+    return sets.isNotEmpty &&
+        sets.length <= 100 &&
+        sets.every((set) => set.isValid);
   }
 
   PerformedExercise toPerformedExercise() => PerformedExercise(
     exercise: exercise,
-    sets: List.generate(
-      int.parse(sets.text),
-      (_) => ExerciseSet(
-        repetitions: int.parse(repetitions.text),
-        loadKg: double.parse(load.text.replaceAll(',', '.')),
-      ),
-    ),
+    sets: sets
+        .map(
+          (set) => ExerciseSet(
+            repetitions: int.parse(set.repetitions.text),
+            loadKg: double.parse(set.load.text.replaceAll(',', '.')),
+          ),
+        )
+        .toList(),
   );
 
   void dispose() {
-    sets.dispose();
+    for (final set in sets) {
+      set.dispose();
+    }
+  }
+}
+
+class _SetDraft {
+  _SetDraft(int repetitions, double loadKg)
+    : repetitions = TextEditingController(text: '$repetitions'),
+      load = TextEditingController(text: '$loadKg');
+  final TextEditingController repetitions;
+  final TextEditingController load;
+  bool get isValid {
+    final reps = int.tryParse(repetitions.text);
+    final kg = double.tryParse(load.text.replaceAll(',', '.'));
+    return reps != null &&
+        reps >= 1 &&
+        reps <= 1000 &&
+        kg != null &&
+        kg >= 0 &&
+        kg <= 2000;
+  }
+
+  void dispose() {
     repetitions.dispose();
     load.dispose();
   }
 }
 
-class _ExerciseEntry extends StatelessWidget {
+class _ExerciseEntry extends StatefulWidget {
   const _ExerciseEntry({required this.draft, required this.onRemove});
   final _ExerciseDraft draft;
   final VoidCallback onRemove;
 
+  @override
+  State<_ExerciseEntry> createState() => _ExerciseEntryState();
+}
+
+class _ExerciseEntryState extends State<_ExerciseEntry> {
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 10),
@@ -315,26 +445,58 @@ class _ExerciseEntry extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  draft.exercise.name,
+                  widget.draft.exercise.name,
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
-              IconButton(onPressed: onRemove, icon: const Icon(Icons.close)),
+              IconButton(
+                onPressed: widget.onRemove,
+                icon: const Icon(Icons.close),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              _NumberField(controller: draft.sets, label: 'Séries'),
-              const SizedBox(width: 8),
-              _NumberField(controller: draft.repetitions, label: 'Repetições'),
-              const SizedBox(width: 8),
-              _NumberField(
-                controller: draft.load,
-                label: 'Carga (kg)',
-                decimal: true,
+          ...widget.draft.sets.asMap().entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  SizedBox(width: 32, child: Text('${entry.key + 1}')),
+                  _NumberField(
+                    controller: entry.value.repetitions,
+                    label: 'Repetições',
+                  ),
+                  const SizedBox(width: 8),
+                  _NumberField(
+                    controller: entry.value.load,
+                    label: 'Carga (kg)',
+                    decimal: true,
+                  ),
+                  IconButton(
+                    key: Key(
+                      'removeSet_${widget.draft.exercise.id}_${entry.key}',
+                    ),
+                    tooltip: 'Remover série',
+                    onPressed: widget.draft.sets.length <= 1
+                        ? null
+                        : () => setState(() {
+                            widget.draft.sets.removeAt(entry.key).dispose();
+                          }),
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                ],
               ),
-            ],
+            ),
+          ),
+          TextButton.icon(
+            key: Key('addSet_${widget.draft.exercise.id}'),
+            onPressed: widget.draft.sets.length >= 100
+                ? null
+                : () => setState(() {
+                    widget.draft.sets.add(_SetDraft(10, 0));
+                  }),
+            icon: const Icon(Icons.add),
+            label: const Text('Adicionar série'),
           ),
         ],
       ),

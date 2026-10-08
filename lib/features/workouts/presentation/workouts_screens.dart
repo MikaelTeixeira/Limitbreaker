@@ -6,6 +6,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/repositories/repositories.dart';
+import 'routine_home_section.dart';
 
 class WorkoutsScreen extends ConsumerWidget {
   const WorkoutsScreen({super.key});
@@ -19,21 +20,7 @@ class WorkoutsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          const SectionHeading('Registrar', eyebrow: 'Novo lançamento'),
-          const SizedBox(height: 12),
-          _ActionCard(
-            icon: Icons.add_circle_outline,
-            title: 'Registrar treino',
-            subtitle: 'Corrida, musculação, ciclismo ou natação',
-            onTap: () => context.push('/workouts/register'),
-          ),
-          const SizedBox(height: 8),
-          _ActionCard(
-            icon: Icons.fitness_center_outlined,
-            title: 'Registrar carga',
-            subtitle: 'Inclua exercícios, séries, repetições e carga',
-            onTap: () => context.push('/workouts/register?category=strength'),
-          ),
+          const RoutineHomeSection(),
           const SizedBox(height: 28),
           const SectionHeading(
             'Rotinas sugeridas',
@@ -68,6 +55,22 @@ class WorkoutsScreen extends ConsumerWidget {
                   )
                   .toList(),
             ),
+          ),
+          const SizedBox(height: 28),
+          const SectionHeading('Registrar', eyebrow: 'Novo lançamento'),
+          const SizedBox(height: 12),
+          _ActionCard(
+            icon: Icons.add_circle_outline,
+            title: 'Registrar treino',
+            subtitle: 'Corrida, musculação, ciclismo ou natação',
+            onTap: () => context.push('/workouts/register'),
+          ),
+          const SizedBox(height: 8),
+          _ActionCard(
+            icon: Icons.fitness_center_outlined,
+            title: 'Registrar carga',
+            subtitle: 'Inclua exercícios, séries, repetições e carga',
+            onTap: () => context.push('/workouts/register?category=strength'),
           ),
           const SizedBox(height: 28),
           const SectionHeading('Histórico', eyebrow: 'Nesta sessão'),

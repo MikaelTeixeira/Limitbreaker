@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 /// Cliente HTTP usado pelo Flutter para falar com a API local de desenvolvimento.
 class LocalApi {
   /// Impede instâncias externas e mantém um único cliente compartilhado.
-  LocalApi._();
-  static final instance = LocalApi._();
+  LocalApi();
+  static final instance = LocalApi();
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'local_api_session_token';
   static const _userTypeKey = 'local_api_user_type';
@@ -169,7 +169,7 @@ class LocalApi {
   }
 
   /// Envia um treino manual para a API autenticada.
-  Future<void> createWorkout(Map<String, Object?> payload) async {
+  Future<String> createWorkout(Map<String, Object?> payload) async {
     final token = await _token();
     final response = await http.post(
       Uri.parse('$_baseUrl/workouts'),
@@ -179,7 +179,61 @@ class LocalApi {
       },
       body: jsonEncode(payload),
     );
-    _decode(response);
+    return _decode(response)['id'] as String;
+  }
+
+  Future<List<Map<String, dynamic>>> listRoutines() async {
+    final body = await _authenticatedGet('/routines');
+    return (body['items'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> createRoutine(
+    String name,
+    List<Map<String, Object?>> exercises,
+  ) => _authorizedJson('POST', '/routines', {
+    'name': name,
+    'exercises': exercises,
+  });
+
+  Future<Map<String, dynamic>> saveRoutineFromWorkout(
+    String workoutId,
+    String name,
+  ) => _authorizedJson('POST', '/routines/from-workout/$workoutId', {
+    'name': name,
+  });
+
+  Future<Map<String, dynamic>> renameRoutine(String id, String name) =>
+      _authorizedJson('PATCH', '/routines/$id', {'name': name});
+
+  Future<void> deleteRoutine(String id) async =>
+      _authorizedJson('DELETE', '/routines/$id', const {});
+
+  Future<Map<String, dynamic>> restoreRoutine(String id) =>
+      _authorizedJson('POST', '/routines/$id/restore', const {});
+
+  Future<Map<String, dynamic>?> lastStrengthWorkout() async {
+    final response = await _get('/workouts/last?category=strength');
+    if (response.statusCode == 404 &&
+        _body(response)['code'] == 'workout_not_found') {
+      return null;
+    }
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _authorizedJson(
+    String method,
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final request = http.Request(method, Uri.parse('$_baseUrl$path'))
+      ..headers.addAll({
+        'content-type': 'application/json',
+        'authorization': 'Bearer ${await _token()}',
+      })
+      ..body = jsonEncode(body);
+    return _decode(await http.Response.fromStream(await request.send()));
   }
 
   /// Lista treinos salvos para a sessão autenticada.
@@ -225,6 +279,7 @@ class LocalApi {
       throw LocalApiException(
         (body['error'] as String?) ??
             'Não foi possível comunicar com a API local.',
+        code: body['code'] as String?,
       );
     }
     return body;
@@ -237,8 +292,9 @@ class LocalApi {
 
 /// Erro amigável retornado pelo cliente da API local.
 class LocalApiException implements Exception {
-  const LocalApiException(this.message);
+  const LocalApiException(this.message, {this.code});
   final String message;
+  final String? code;
   @override
   String toString() => message;
 }
