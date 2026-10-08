@@ -248,6 +248,47 @@ class LocalApi {
         .toList();
   }
 
+  /// Página do histórico persistido, com filtro e cursor fornecidos pela API.
+  Future<Map<String, dynamic>> workoutHistory({
+    String? category,
+    String? before,
+    int limit = 50,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/workouts').replace(
+      queryParameters: {
+        'limit': '$limit',
+        'category': ?category,
+        'before': ?before,
+      },
+    );
+    return _decode(
+      await http.get(
+        uri,
+        headers: {'authorization': 'Bearer ${await _token()}'},
+      ),
+    );
+  }
+
+  Future<Map<String, dynamic>> updateWorkout(
+    String id,
+    Map<String, Object?> changes,
+  ) =>
+      _authorizedJson('PATCH', '/workouts/${Uri.encodeComponent(id)}', changes);
+
+  Future<void> deleteWorkout(String id) async {
+    await _authorizedJson(
+      'DELETE',
+      '/workouts/${Uri.encodeComponent(id)}',
+      const {},
+    );
+  }
+
+  Future<Map<String, dynamic>> restoreWorkout(String id) => _authorizedJson(
+    'POST',
+    '/workouts/${Uri.encodeComponent(id)}/restore',
+    const {},
+  );
+
   /// Lê o token salvo ou interrompe a operação sem sessão ativa.
   Future<String> _token() async {
     final token = await _storage.read(key: _tokenKey);

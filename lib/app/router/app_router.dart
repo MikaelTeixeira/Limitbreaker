@@ -15,6 +15,7 @@ import '../../features/shell/presentation/main_shell.dart';
 import '../../features/workouts/presentation/workouts_screens.dart';
 import '../../features/workouts/presentation/workout_registration_screen.dart';
 import '../../features/workouts/presentation/suggested_workout_screen.dart';
+import '../../features/workouts/presentation/workout_history_screen.dart';
 import '../../shared/models/models.dart';
 
 /// Fornece o roteador central com todas as rotas navegáveis do aplicativo.
@@ -47,6 +48,10 @@ final appRouterProvider = Provider<GoRouter>(
                     .toList()
               : null,
         ),
+      ),
+      GoRoute(
+        path: '/workouts/history',
+        builder: (_, _) => const WorkoutHistoryScreen(),
       ),
       GoRoute(
         path: '/suggest-workout',

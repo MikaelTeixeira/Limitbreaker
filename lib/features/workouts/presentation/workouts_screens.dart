@@ -75,6 +75,14 @@ class WorkoutsScreen extends ConsumerWidget {
           const SizedBox(height: 28),
           const SectionHeading('Histórico', eyebrow: 'Nesta sessão'),
           const SizedBox(height: 12),
+          _ActionCard(
+            key: const Key('workoutHistoryOpenButton'),
+            icon: Icons.history,
+            title: 'Histórico de treinos',
+            subtitle: 'Veja, edite e exclua treinos registrados',
+            onTap: () => context.push('/workouts/history'),
+          ),
+          const SizedBox(height: 12),
           sessions.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) =>
@@ -359,6 +367,7 @@ class _ExerciseInput extends StatelessWidget {
 
 class _ActionCard extends StatelessWidget {
   const _ActionCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
