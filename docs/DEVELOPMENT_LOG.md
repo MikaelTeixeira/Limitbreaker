@@ -118,3 +118,10 @@
 - Auditoria completa do app contra o PDF de telas: `docs/qa/auditoria-pdf-telas.md`.
 - Ajustes: saudação sem nome fixo, card Ranking no Dashboard, remoção de dados fictícios em Conquistas, copiar código em Amigos; golden do Dashboard atualizado.
 - Google OAuth registrado como escopo futuro (backlog). Verificação: `flutter analyze` limpo, `flutter test` 68 passando.
+
+## 2026-10-10 — Blocos D e E: Perfil real, questionários e nível inicial
+
+- **Bloco D** — `3d5f81c`: Perfil com sequência, total de treinos e gráficos poligonais (músculos e categorias) calculados dos treinos reais (`lib/features/profile/domain/profile_stats.dart`); ranking com estágios estilo jogo e domínio de pontuação de questionários.
+- **Bloco E** — `5178913`: questionário de saúde PAR-Q adaptado (8 perguntas sim/não) e questionário esportivo (5 perguntas, pontos 0–4, `null` = não se aplica) em `lib/features/onboarding/domain/questionnaires.dart`; respostas persistidas em `onboarding_profiles.performance_answers` (`database/migrations/202610100001_onboarding_performance.sql`); nível inicial exibido no Perfil; ranking renormaliza os pesos 75/15/10 quando há menos de 3 modalidades; catálogo Ferro/Bronze/Prata/Ouro/Platina/Diamante × 3 (18 estágios).
+- Decisões do usuário registradas na ADR-017. Textos para revisão: PDF "Textos dos questionarios.pdf" gerado no Desktop (fora do repositório).
+- **Pendente:** validação clínica dos textos dos questionários; revisão jurídica dos Termos; aplicar a migration `202610100001` em outros ambientes. Este registro não executou QA novo.

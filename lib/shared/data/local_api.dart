@@ -207,6 +207,21 @@ class LocalApi {
   Future<Map<String, dynamic>> renameRoutine(String id, String name) =>
       _authorizedJson('PATCH', '/routines/$id', {'name': name});
 
+  /// Substitui os dias da agenda (1 = segunda .. 7 = domingo) da rotina.
+  Future<Map<String, dynamic>> setRoutineWeekdays(
+    String id,
+    List<int> weekdays,
+  ) => _authorizedJson('PATCH', '/routines/$id', {'weekdays': weekdays});
+
+  /// Rotinas agendadas para hoje; [weekday] (1..7) substitui o dia atual.
+  Future<List<Map<String, dynamic>>> todayRoutines({int? weekday}) async {
+    final query = weekday == null ? '' : '?weekday=$weekday';
+    final body = await _authenticatedGet('/routines/today$query');
+    return (body['items'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
   Future<void> deleteRoutine(String id) async =>
       _authorizedJson('DELETE', '/routines/$id', const {});
 

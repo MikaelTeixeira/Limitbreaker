@@ -5,6 +5,7 @@ import '../../features/auth/presentation/access_screens.dart';
 import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/activities/presentation/activities_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/evolution/presentation/evolution_screen.dart';
 import '../../features/exercises/presentation/exercises_screen.dart';
 import '../../features/friends/presentation/friends_screen.dart';
 import '../../features/legal/presentation/terms_screen.dart';
@@ -12,6 +13,7 @@ import '../../features/onboarding/presentation/entry_screens.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/ranking/presentation/ranking_screen.dart';
+import '../../features/schedule/presentation/schedule_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/workouts/presentation/workouts_screens.dart';
 import '../../features/workouts/presentation/workout_registration_screen.dart';
@@ -61,6 +63,8 @@ final appRouterProvider = Provider<GoRouter>(
       ),
       GoRoute(path: '/activities', builder: (_, _) => const ActivitiesScreen()),
       GoRoute(path: '/exercises', builder: (_, _) => const ExercisesScreen()),
+      GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
+      GoRoute(path: '/evolution', builder: (_, _) => const EvolutionScreen()),
       GoRoute(
         path: '/workouts/:planId',
         builder: (_, state) =>

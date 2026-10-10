@@ -38,6 +38,8 @@ Cadastro e login locais usam nome de usuário ou e-mail e senha por uma API loca
 
 ## ADR-010 — Quinze estágios de Ranking
 
+**Estado: substituída parcialmente pela ADR-017 (18 estágios Ferro..Diamante).**
+
 O Ranking apresenta Bronze, Prata, Ouro, Diamante e Platina, cada qual com três estágios crescentes (I, II e III). Enquanto a normalização por modalidade estiver em evolução, as faixas usam a escala normalizada 0–100 dividida igualmente entre os 15 estágios.
 
 ## ADR-011 — Administração autorizada pelo servidor
@@ -63,3 +65,13 @@ A edição envia apenas os campos alterados. Campos omitidos preservam o valor a
 ## ADR-016 — Erros de API apresentados com mensagem segura
 
 Mensagens cruas retornadas pela API ou exceções técnicas não são exibidas ao usuário. A interface apresenta texto seguro e apropriado à operação; detalhes técnicos não devem vazar para a mensagem visível.
+
+## ADR-017 — Níveis estilo jogo, questionários e pesos renormalizados
+
+**Estado: decisão do usuário em 2026-10-10; implementada nos commits `3d5f81c` e `5178913`. Substitui os 15 estágios da ADR-010.**
+
+- Níveis estilo jogo: Ferro, Bronze, Prata, Ouro, Platina e Diamante, cada um com estágios 1–3 (18 faixas iguais de 0–100).
+- Saúde: questionário PAR-Q adaptado, sim/não; qualquer "sim" apenas recomenda avaliação médica. Textos **propostos, sem validação clínica**; não é diagnóstico.
+- Quando há menos de 3 modalidades, os pesos 75/15/10 do Ranking são renormalizados entre as existentes.
+- Questionário esportivo mede experiência, frequência e marcas de referência (supino, agachamento, corrida); nível inicial = média das respostas aplicáveis × 25.
+- Consequência: respostas ficam em `onboarding_profiles.performance_answers` (dado sensível; nunca em logs). Pendentes: validação clínica e aplicar a migration em outros ambientes.

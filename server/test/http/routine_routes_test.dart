@@ -18,8 +18,9 @@ class _MemoryStore implements RoutineStore {
   Future<Routine> create(
     String profileId,
     String name,
-    List<RoutineExercise> exercises,
-  ) async {
+    List<RoutineExercise> exercises, {
+    List<int> weekdays = const [],
+  }) async {
     final mine = routines.putIfAbsent(profileId, () => {});
     if (mine.length >= maxRoutinesPerProfile) throw const RoutineLimitReached();
     if (mine.values.any((r) => r.name.toLowerCase() == name.toLowerCase())) {
@@ -34,8 +35,15 @@ class _MemoryStore implements RoutineStore {
       exercises: exercises,
       createdAt: now,
       updatedAt: now,
+      weekdays: weekdays,
     );
   }
+
+  @override
+  Future<List<Routine>> today(String profileId, int weekday) async =>
+      (routines[profileId] ?? {}).values
+          .where((r) => r.weekdays.contains(weekday))
+          .toList();
 
   @override
   Future<List<Routine>> list(String profileId) async =>
@@ -49,22 +57,26 @@ class _MemoryStore implements RoutineStore {
   }
 
   @override
-  Future<Routine?> rename(
+  Future<Routine?> update(
     String profileId,
-    String routineId,
-    String name,
-  ) async {
+    String routineId, {
+    String? name,
+    List<int>? weekdays,
+  }) async {
     final mine = routines[profileId];
     final r = mine?[routineId];
     if (r == null) return null;
-    if (mine!.values.any(
-      (x) => x.id != routineId && x.name.toLowerCase() == name.toLowerCase(),
-    )) {
+    if (name != null &&
+        mine!.values.any(
+          (x) =>
+              x.id != routineId && x.name.toLowerCase() == name.toLowerCase(),
+        )) {
       throw const RoutineNameTaken();
     }
-    return mine[routineId] = Routine(
+    return mine![routineId] = Routine(
       id: r.id,
-      name: name,
+      name: name ?? r.name,
+      weekdays: weekdays ?? r.weekdays,
       category: r.category,
       exercises: r.exercises,
       createdAt: r.createdAt,
@@ -139,10 +151,13 @@ void main() {
             _ => null,
           },
       store: store,
+      // 2026-10-10 é sábado (6); 01:00 UTC ainda é sexta (5) em São Paulo.
+      now: () => DateTime.utc(2026, 10, 10, 1),
     );
     handler =
         (Router()
               ..get('/workouts/last', routes.lastWorkout)
+              ..get('/routines/today', routes.today)
               ..get('/routines', routes.list)
               ..post('/routines', routes.create)
               ..post('/routines/from-workout/<sessionId>', routes.fromWorkout)
@@ -459,4 +474,109 @@ void main() {
       expect((await json(bad))['fields'], contains('name'));
     },
   );
+
+  group('weekdays', () {
+    Future<String> create(Object? weekdays, [String name = 'Treino A']) async {
+      final body = _body(name: name)..['weekdays'] = weekdays;
+      final r = await call('POST', '/routines', token: 'token-a', body: body);
+      expect(r.statusCode, 201);
+      return (await json(r))['id'] as String;
+    }
+
+    test('criação sem weekdays devolve [] (retrocompatível)', () async {
+      final r = await call(
+        'POST',
+        '/routines',
+        token: 'token-a',
+        body: _body(),
+      );
+      expect((await json(r))['weekdays'], <int>[]);
+    });
+
+    test('criação ordena weekdays e listagem os devolve', () async {
+      await create([5, 1]);
+      final list = await json(await call('GET', '/routines', token: 'token-a'));
+      expect((list['items'] as List).first['weekdays'], [1, 5]);
+    });
+
+    test('valores inválidos respondem 422 em POST e PATCH', () async {
+      final id = await create([1]);
+      for (final bad in [
+        [0],
+        [8],
+        [1, 1],
+        [1.5],
+        ['1'],
+        'segunda',
+        null,
+        [1, 2, 3, 4, 5, 6, 7, 1],
+      ]) {
+        final post = await call(
+          'POST',
+          '/routines',
+          token: 'token-a',
+          body: _body(name: 'Outra')..['weekdays'] = bad,
+        );
+        expect(post.statusCode, 422, reason: '$bad');
+        expect((await json(post))['fields'], contains('weekdays'));
+        final patch = await call(
+          'PATCH',
+          '/routines/$id',
+          token: 'token-a',
+          body: {'weekdays': bad},
+        );
+        expect(patch.statusCode, 422, reason: '$bad');
+      }
+      final empty = await call(
+        'PATCH',
+        '/routines/$id',
+        token: 'token-a',
+        body: <String, Object?>{},
+      );
+      expect(empty.statusCode, 422);
+    });
+
+    test('PATCH substitui o conjunto e preserva o nome', () async {
+      final id = await create([1, 2]);
+      final r = await call(
+        'PATCH',
+        '/routines/$id',
+        token: 'token-a',
+        body: {
+          'weekdays': [7],
+        },
+      );
+      final body = await json(r);
+      expect(body['weekdays'], [7]);
+      expect(body['name'], 'Treino A');
+      final cleared = await call(
+        'PATCH',
+        '/routines/$id',
+        token: 'token-a',
+        body: {'weekdays': []},
+      );
+      expect((await json(cleared))['weekdays'], <int>[]);
+    });
+
+    test('GET /routines/today usa weekday informado ou São Paulo', () async {
+      await create([5]);
+      await create([3], 'Treino B');
+      Future<Map> today(String query) async =>
+          json(await call('GET', '/routines/today$query', token: 'token-a'));
+      final byDefault = await today('');
+      expect(byDefault['weekday'], 5);
+      expect((byDefault['items'] as List), hasLength(1));
+      expect((await today('?weekday=3'))['items'], hasLength(1));
+      expect((await today('?weekday=2'))['items'], isEmpty);
+      for (final bad in ['0', '8', 'x']) {
+        final r = await call(
+          'GET',
+          '/routines/today?weekday=$bad',
+          token: 'token-a',
+        );
+        expect(r.statusCode, 422);
+      }
+      expect((await call('GET', '/routines/today')).statusCode, 401);
+    });
+  });
 }

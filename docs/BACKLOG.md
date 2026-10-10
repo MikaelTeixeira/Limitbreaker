@@ -5,6 +5,7 @@
 - **Implementado — Fase 1:** fundação Flutter, navegação, onboarding, telas demonstrativas e ranking provisório.
 - **Implementado — Fase 2:** registro e histórico de treinos; o fluxo hoje persiste na API PostgreSQL local.
 - **Implementado — Fase 4A / blocos A–C:** onboarding via API, sugestões locais do servidor, rotinas salvas/repetição do último treino e histórico filtrável/paginado com edição e exclusão recuperável. Ver `docs/fases/F0-blocos-A-C.md`.
+- **Implementado — blocos D–E (2026-10-10):** Perfil real e questionários → nível (ver abaixo).
 - **Pendente:** fechamento e revalidação do build Android no ambiente atual; revisar backlog social e de produto abaixo.
 - **Adiado por decisão:** modo offline com Drift e integração Supabase (ADRs 012–013).
 
@@ -14,15 +15,21 @@
 - B: CRUD de rotinas, repetição do último treino e séries/exercícios em ordem; exclusão recuperável por 60 s.
 - C: histórico com filtro e paginação, edição por PATCH parcial, exclusão lógica e restauração por 60 s sem renovar a posição original; falha de restauração permanece recuperável na interface.
 
+## Implementado — blocos D–E
+
+- D (`3d5f81c`): Perfil com sequência, total de treinos e gráficos poligonais calculados dos treinos reais (`profile_stats.dart`).
+- E (`5178913`): questionário de saúde PAR-Q adaptado (8) e esportivo (5); respostas em `onboarding_profiles.performance_answers`; nível inicial (Ferro 1 a Diamante 3, 18 estágios) no Perfil; pesos do Ranking renormalizados com menos de 3 modalidades (ADR-017). Textos ainda **propostos**.
+
 ## Pendente
 
 - Revalidar `flutter build apk --debug` com toolchain Android funcional.
 - Completar convites, QR real, chat, grupos, conquistas e notificações.
-- Definir normalização oficial do Ranking por modalidade e tratamento oficial para menos de três categorias.
-- Definir conteúdo final de questionários, termos, níveis e nomes do Ranking.
+- Definir normalização oficial do Ranking por modalidade (o tratamento de menos de três categorias foi decidido: renormalizar, ADR-017).
+- **Validação clínica** dos textos dos questionários de saúde e esportivo (hoje propostos) e revisão jurídica dos termos.
+- **Aplicar a migration** `database/migrations/202610100001_onboarding_performance.sql` em outros ambientes.
 - Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
 - **Google OAuth: deve entrar no escopo futuro** (decisão do usuário em 2026-10-10; fora do escopo atual). Requer configurar credenciais, callbacks/deep links e atualizar os Termos (cláusula 13.4).
-- Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (blocos D–H propostos).
+- Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (blocos F–H propostos; D e E implementados).
 - Revisão jurídica dos Termos 0.2 (`docs/legal/TERMOS_DE_USO.md`) e preenchimento de controlador, DPO, foro e retenção.
 
 ## Proposto ou adiado

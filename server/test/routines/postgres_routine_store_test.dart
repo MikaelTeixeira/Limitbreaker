@@ -100,6 +100,7 @@ Future<void> main() async {
       handler =
           (Router()
                 ..get('/workouts/last', routes.lastWorkout)
+                ..get('/routines/today', routes.today)
                 ..get('/routines', routes.list)
                 ..post('/routines', routes.create)
                 ..post('/routines/from-workout/<sessionId>', routes.fromWorkout)
@@ -542,6 +543,89 @@ Future<void> main() async {
         'select count(*) from workout_exercises where position is null',
       );
       expect(nulls.first[0], 0);
+    });
+
+    test('weekdays: grava, lista, today, PATCH, exclusão e restore', () async {
+      Map<String, Object?> body(String name, Object? days) => {
+        'name': name,
+        'weekdays': days,
+        'exercises': [
+          {
+            'name': 'Remada',
+            'muscleGroup': 'Costas',
+            'sets': [
+              {'repetitions': 10, 'loadKg': 20},
+            ],
+          },
+        ],
+      };
+      final created = await call(
+        'POST',
+        '/routines',
+        'token-a',
+        body('Dia A', [3, 1]),
+      );
+      expect(created.statusCode, 201);
+      final c = await json(created);
+      expect(c['weekdays'], [1, 3]);
+      final id = c['id'] as String;
+
+      Future<List<String>> today(int d, [String t = 'token-a']) async =>
+          ((await json(
+                    await call('GET', '/routines/today?weekday=$d', t),
+                  ))['items']
+                  as List)
+              .map((r) => r['name'] as String)
+              .toList();
+      expect(await today(1), ['Dia A']);
+      expect(await today(2), isEmpty);
+      expect(await today(1, 'token-b'), isEmpty);
+
+      final patched = await call('PATCH', '/routines/$id', 'token-a', {
+        'weekdays': [2],
+      });
+      expect((await json(patched))['weekdays'], [2]);
+      expect(await today(1), isEmpty);
+      expect(await today(2), ['Dia A']);
+
+      await call('DELETE', '/routines/$id', 'token-a');
+      expect(await today(2), isEmpty);
+      final restored = await call('POST', '/routines/$id/restore', 'token-a');
+      expect((await json(restored))['weekdays'], [2]);
+
+      final legacy = await call('POST', '/routines', 'token-a', {
+        'name': 'Sem dias',
+        'exercises': (body('x', null)['exercises']),
+      });
+      expect((await json(legacy))['weekdays'], <int>[]);
+    });
+
+    test('constraint do banco rejeita weekdays inválidos', () async {
+      final p = tokens['token-a']!;
+      for (final bad in ["'{0}'", "'{8}'", "'{1,1}'", "'{1,2,3,4,5,6,7,1}'"]) {
+        await expectLater(
+          db!.execute(
+            "insert into routines (profile_id, name, weekdays) values ('$p', 'Bad ${bad.hashCode}', $bad)",
+          ),
+          throwsA(isA<ServerException>()),
+          reason: bad,
+        );
+      }
+    });
+
+    test('migração 202610100002 é idempotente', () async {
+      final file = File(
+        '../database/migrations/202610100002_routine_weekdays.sql',
+      );
+      for (var i = 0; i < 2; i++) {
+        for (final statement in file.readAsStringSync().split(';')) {
+          if (statement.trim().isNotEmpty) await db!.execute(statement);
+        }
+      }
+      final col = await db!.execute(
+        "select 1 from information_schema.columns where table_name = 'routines' and column_name = 'weekdays'",
+      );
+      expect(col, isNotEmpty);
     });
   });
 }

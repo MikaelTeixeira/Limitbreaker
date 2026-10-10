@@ -53,6 +53,7 @@ Future<void> main() async {
     ..patch('/workouts/<id>', workouts.update)
     ..delete('/workouts/<id>', workouts.delete)
     ..post('/workouts/<id>/restore', workouts.restore)
+    ..get('/routines/today', routines.today)
     ..get('/routines', routines.list)
     ..post('/routines', routines.create)
     ..post('/routines/from-workout/<sessionId>', routines.fromWorkout)

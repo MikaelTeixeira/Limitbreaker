@@ -33,6 +33,8 @@ O banco local `limitbreaker` usa o PostgreSQL instalado na máquina para desenvo
 
 - O APK Flutter não recebe senha, string de conexão PostgreSQL, nem credenciais administrativas.
 - A API local autenticada em `server/` valida a identidade e grava apenas os dados do perfil autenticado.
+- `onboarding_profiles.performance_answers jsonb` (migração `202610100001_onboarding_performance.sql`, idempotente): respostas do questionário esportivo; dado de saúde, nunca em logs.
+- `routines.weekdays smallint[] not null default '{}'` (migração `202610100002_routine_weekdays.sql`, idempotente): dias agendados, 1 = segunda ... 7 = domingo, sem repetidos, no máximo 7 (check `routines_weekdays_valid`, via função `routine_weekdays_valid`). API: `weekdays` opcional no `POST /routines` (padrão `[]`), devolvido em `GET /routines`, substituído por `PATCH /routines/<id>` (`name` e/ou `weekdays`); valor inválido = 422 `validation_failed`. `GET /routines/today` devolve `{weekday, items}`; `?weekday=1..7` força o dia, padrão = hoje em America/Sao_Paulo (UTC-3 fixo, calculado pela API, independente do fuso do servidor).
 - A migração local é separada da migração Supabase em `supabase/migrations/`, pois a segunda depende de `auth.users` e RLS do Supabase.
 - Não registre respostas de saúde em logs, analytics ou mensagens de erro.
 
@@ -52,6 +54,14 @@ dart run bin/initialize_database.dart
 ```
 
 Não inclua a senha no comando, em arquivos versionados ou no aplicativo.
+
+O servidor (`start_local_api.ps1`) e o `initialize_database.dart` aplicam as
+migrações listadas em `_migrationFiles` (`server/lib/database/local_database_initializer.dart`)
+automaticamente. **Toda migração nova precisa ser acrescentada a essa lista.**
+Para outro ambiente (staging, máquina nova), aponte `DATABASE_URL` para o banco
+de destino e rode o comando acima; ele aplica só o que falta, em ordem, cada
+arquivo em uma transação. Os SQL também são idempotentes e podem ser aplicados
+manualmente com `psql -f`, mas então registre o arquivo em `schema_migrations`.
 
 ## API local de desenvolvimento
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../../schedule/application/schedule_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -12,6 +13,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = ref.watch(todayWorkoutProvider);
     final ranking = ref.watch(rankingProvider);
+    final scheduled = ref.watch(todayRoutinesProvider);
     return CustomScrollView(
       slivers: [
         SliverAppBar(
@@ -42,81 +44,88 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 6),
               const Text('Hoje é mais um ponto na sua linha de evolução.'),
               const SizedBox(height: 26),
-              workout.when(
-                loading: () => const _LoadingCard(height: 190),
-                error: (_, _) => _ErrorCard(
-                  onRetry: () => ref.invalidate(todayWorkoutProvider),
-                ),
-                data: (plan) => Card(
-                  color: AppColors.bone,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: plan == null
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SEU PRIMEIRO TREINO',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(color: AppColors.voidBlack),
+              // Rotinas agendadas para hoje têm prioridade; sem agenda (ou
+              // enquanto carrega/falha) vale o plano padrão abaixo.
+              (scheduled.asData?.value.isNotEmpty ?? false
+                      ? _ScheduledTodayCard(routines: scheduled.asData!.value)
+                      : null) ??
+                  workout.when(
+                    loading: () => const _LoadingCard(height: 190),
+                    error: (_, _) => _ErrorCard(
+                      onRetry: () => ref.invalidate(todayWorkoutProvider),
+                    ),
+                    data: (plan) => Card(
+                      color: AppColors.bone,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: plan == null
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'SEU PRIMEIRO TREINO',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(color: AppColors.voidBlack),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Nenhum treino registrado ainda. Crie ou solicite uma sugestão para começar.',
+                                    style: TextStyle(color: Color(0xFF454949)),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  FilledButton.tonal(
+                                    onPressed: () =>
+                                        context.push('/suggest-workout'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.voidBlack,
+                                      foregroundColor: AppColors.bone,
+                                    ),
+                                    child: const Text('SUGERIR TREINO'),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'TREINO DO DIA',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(color: AppColors.voidBlack),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    plan.name.toUpperCase(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(color: AppColors.voidBlack),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${plan.exerciseCount} exercícios · ${plan.estimatedMinutes} min · ${plan.groups.join(' + ')}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF454949),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  FilledButton.tonal(
+                                    onPressed: () =>
+                                        context.push('/workouts/${plan.id}'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.voidBlack,
+                                      foregroundColor: AppColors.bone,
+                                    ),
+                                    child: const Text('INICIAR TREINO'),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Nenhum treino registrado ainda. Crie ou solicite uma sugestão para começar.',
-                                style: TextStyle(color: Color(0xFF454949)),
-                              ),
-                              const SizedBox(height: 18),
-                              FilledButton.tonal(
-                                onPressed: () =>
-                                    context.push('/suggest-workout'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.voidBlack,
-                                  foregroundColor: AppColors.bone,
-                                ),
-                                child: const Text('SUGERIR TREINO'),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'TREINO DO DIA',
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(color: AppColors.voidBlack),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                plan.name.toUpperCase(),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(color: AppColors.voidBlack),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${plan.exerciseCount} exercícios · ${plan.estimatedMinutes} min · ${plan.groups.join(' + ')}',
-                                style: const TextStyle(
-                                  color: Color(0xFF454949),
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              FilledButton.tonal(
-                                onPressed: () =>
-                                    context.push('/workouts/${plan.id}'),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.voidBlack,
-                                  foregroundColor: AppColors.bone,
-                                ),
-                                child: const Text('INICIAR TREINO'),
-                              ),
-                            ],
-                          ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
               const SizedBox(height: 30),
               const SectionHeading('Seu progresso', eyebrow: 'Visão atual'),
               const SizedBox(height: 14),
@@ -242,11 +251,8 @@ class DashboardScreen extends ConsumerWidget {
                           : item.$1 == 'RANKING ATUAL'
                           ? context.go('/ranking')
                           : item.$1 == 'AGENDA DE TREINOS'
-                          ? context.push('/workouts')
-                          : _notice(
-                              context,
-                              '${item.$1} está em desenvolvimento.',
-                            ),
+                          ? context.push('/schedule')
+                          : context.push('/evolution'),
                     ),
                   ),
                 ),
@@ -259,8 +265,57 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-void _notice(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+class _ScheduledTodayCard extends StatelessWidget {
+  const _ScheduledTodayCard({required this.routines});
+  final List<Map<String, dynamic>> routines;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: AppColors.bone,
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TREINO DO DIA',
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: AppColors.voidBlack),
+          ),
+          for (final routine in routines) ...[
+            const SizedBox(height: 16),
+            Text(
+              '${routine['name']}'.toUpperCase(),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineMedium?.copyWith(color: AppColors.voidBlack),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: () {
+                final exercises = [
+                  for (final e in (routine['exercises'] as List? ?? const []))
+                    Map<String, dynamic>.from(e as Map),
+                ];
+                context.push(
+                  '/workouts/register?category=strength',
+                  extra: exercises,
+                );
+              },
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                backgroundColor: AppColors.voidBlack,
+                foregroundColor: AppColors.bone,
+              ),
+              child: const Text('INICIAR TREINO'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
 
 class _LoadingCard extends StatelessWidget {
   const _LoadingCard({required this.height});

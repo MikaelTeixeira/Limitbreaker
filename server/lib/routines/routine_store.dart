@@ -38,11 +38,15 @@ class Routine {
     required this.exercises,
     required this.createdAt,
     required this.updatedAt,
+    this.weekdays = const [],
   });
 
   final String id;
   final String name;
   final String category;
+
+  /// Dias agendados: 1 = segunda ... 7 = domingo, ordenados e sem repetição.
+  final List<int> weekdays;
   final List<RoutineExercise> exercises;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -51,6 +55,7 @@ class Routine {
     'id': id,
     'name': name,
     'category': category,
+    'weekdays': weekdays,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
     'exercises': [for (final e in exercises) e.toJson()],
@@ -110,8 +115,12 @@ abstract interface class RoutineStore {
   Future<Routine> create(
     String profileId,
     String name,
-    List<RoutineExercise> exercises,
-  );
+    List<RoutineExercise> exercises, {
+    List<int> weekdays = const [],
+  });
+
+  /// Rotinas ativas agendadas para [weekday] (1 = segunda ... 7 = domingo).
+  Future<List<Routine>> today(String profileId, int weekday);
 
   /// Exercícios de um treino de musculação do perfil; nulo se não existir ou
   /// for de outro perfil.
@@ -120,9 +129,15 @@ abstract interface class RoutineStore {
     String sessionId,
   );
 
-  /// Renomeia uma rotina ativa do perfil; nulo se não existir ou for de outro.
-  /// Lança [RoutineNameTaken] se o nome já é de outra rotina ativa.
-  Future<Routine?> rename(String profileId, String routineId, String name);
+  /// Atualiza nome e/ou dias da semana (substitui o conjunto) de uma rotina
+  /// ativa do perfil; nulo se não existir ou for de outro. Lança
+  /// [RoutineNameTaken] se o nome já é de outra rotina ativa.
+  Future<Routine?> update(
+    String profileId,
+    String routineId, {
+    String? name,
+    List<int>? weekdays,
+  });
 
   /// Desfaz a exclusão lógica dentro de [restoreWindowSeconds]. Nulo se não
   /// existir, for de outro perfil, não estiver excluída ou a janela expirou.
@@ -136,6 +151,9 @@ abstract interface class RoutineStore {
   Future<LastWorkout?> lastWorkout(String profileId, String category);
 }
 
+const _headColumns =
+    'id::text, name, category, created_at, updated_at, weekdays::int[]';
+
 class PostgresRoutineStore implements RoutineStore {
   PostgresRoutineStore(this._db);
   final Connection _db;
@@ -144,9 +162,20 @@ class PostgresRoutineStore implements RoutineStore {
   Future<List<Routine>> list(String profileId) async {
     final heads = await _db.execute(
       Sql.named(
-        'select id::text, name, category, created_at, updated_at from routines where profile_id = @p and deleted_at is null order by updated_at desc, id',
+        'select $_headColumns from routines where profile_id = @p and deleted_at is null order by updated_at desc, id',
       ),
       parameters: {'p': profileId},
+    );
+    return [for (final h in heads) await _routine(h)];
+  }
+
+  @override
+  Future<List<Routine>> today(String profileId, int weekday) async {
+    final heads = await _db.execute(
+      Sql.named(
+        'select $_headColumns from routines where profile_id = @p and deleted_at is null and @d:int2 = any(weekdays) order by updated_at desc, id',
+      ),
+      parameters: {'p': profileId, 'd': weekday},
     );
     return [for (final h in heads) await _routine(h)];
   }
@@ -157,6 +186,7 @@ class PostgresRoutineStore implements RoutineStore {
     category: h[2] as String,
     createdAt: h[3] as DateTime,
     updatedAt: h[4] as DateTime,
+    weekdays: [for (final d in h[5] as List) (d as num).toInt()],
     exercises: await _exercises(
       'select e.id::text, e.exercise_name, e.muscle_group from routine_exercises e where e.routine_id = @id order by e.position',
       'select s.repetitions::int, s.load_kg::float8 from routine_sets s where s.routine_exercise_id = @id order by s.set_number',
@@ -200,8 +230,9 @@ class PostgresRoutineStore implements RoutineStore {
   Future<Routine> create(
     String profileId,
     String name,
-    List<RoutineExercise> exercises,
-  ) async {
+    List<RoutineExercise> exercises, {
+    List<int> weekdays = const [],
+  }) async {
     try {
       final head = await _db.runTx((tx) async {
         final active = await tx.execute(
@@ -215,9 +246,9 @@ class PostgresRoutineStore implements RoutineStore {
         }
         final inserted = await tx.execute(
           Sql.named(
-            "insert into routines (profile_id, name, category) values (@p, @n, 'strength') returning id::text, created_at, updated_at",
+            "insert into routines (profile_id, name, category, weekdays) values (@p, @n, 'strength', @w:_int2) returning id::text, created_at, updated_at",
           ),
-          parameters: {'p': profileId, 'n': name},
+          parameters: {'p': profileId, 'n': name, 'w': _sorted(weekdays)},
         );
         final id = inserted.first[0];
         for (var i = 0; i < exercises.length; i++) {
@@ -255,6 +286,7 @@ class PostgresRoutineStore implements RoutineStore {
         category: 'strength',
         createdAt: head[1] as DateTime,
         updatedAt: head[2] as DateTime,
+        weekdays: _sorted(weekdays),
         exercises: exercises,
       );
     } on ServerException catch (e) {
@@ -286,17 +318,23 @@ class PostgresRoutineStore implements RoutineStore {
   );
 
   @override
-  Future<Routine?> rename(
+  Future<Routine?> update(
     String profileId,
-    String routineId,
-    String name,
-  ) async {
+    String routineId, {
+    String? name,
+    List<int>? weekdays,
+  }) async {
     try {
       final rows = await _db.execute(
         Sql.named(
-          'update routines set name = @n, updated_at = now() where id = @r and profile_id = @p and deleted_at is null returning id::text, name, category, created_at, updated_at',
+          'update routines set name = coalesce(@n, name), weekdays = coalesce(@w:_int2, weekdays), updated_at = now() where id = @r and profile_id = @p and deleted_at is null returning $_headColumns',
         ),
-        parameters: {'r': routineId, 'p': profileId, 'n': name},
+        parameters: {
+          'r': routineId,
+          'p': profileId,
+          'n': name,
+          'w': weekdays == null ? null : _sorted(weekdays),
+        },
       );
       return rows.isEmpty ? null : await _routine(rows.first);
     } on ServerException catch (e) {
@@ -317,7 +355,7 @@ class PostgresRoutineStore implements RoutineStore {
         );
         final restored = await tx.execute(
           Sql.named(
-            "update routines set deleted_at = null where id = @r and profile_id = @p and deleted_at > now() - make_interval(secs => @w) returning id::text, name, category, created_at, updated_at",
+            "update routines set deleted_at = null where id = @r and profile_id = @p and deleted_at > now() - make_interval(secs => @w) returning $_headColumns",
           ),
           parameters: {
             'r': routineId,
@@ -369,3 +407,5 @@ class PostgresRoutineStore implements RoutineStore {
     );
   }
 }
+
+List<int> _sorted(List<int> days) => ([...days]..sort());
