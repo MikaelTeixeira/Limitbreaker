@@ -7,6 +7,7 @@ import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
 import '../application/onboarding_service.dart';
 import '../application/onboarding_submission.dart';
+import '../../legal/presentation/terms_screen.dart' show termsVersion;
 import 'sport_priority_carousel.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -244,7 +245,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ]
               : const [],
-          consentVersion: '0.1',
+          consentVersion: termsVersion,
         );
         await ref.read(onboardingServiceProvider).save(submission);
         if (mounted) context.go('/home');
@@ -531,17 +532,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   title: 'TERMOS E\nCONSENTIMENTO',
                   subtitle:
                       'Documentos jurídicos provisórios — revisão legal pendente.',
-                  child: CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _consent,
-                    onChanged: (value) =>
-                        setState(() => _consent = value ?? false),
-                    title: const Text(
-                      'Li e aceito os termos, a política de privacidade e o tratamento de dados.',
-                    ),
-                    subtitle: const Text(
-                      'Versão demonstrativa 0.1. O app não substitui acompanhamento profissional.',
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => context.push('/terms'),
+                        icon: const Icon(Icons.description_outlined),
+                        label: const Text(
+                          'LER TERMOS E POLÍTICA DE PRIVACIDADE',
+                        ),
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _consent,
+                        onChanged: (value) =>
+                            setState(() => _consent = value ?? false),
+                        title: const Text(
+                          'Li e aceito os termos, a política de privacidade e o tratamento de dados, incluindo meus dados sensíveis de saúde.',
+                        ),
+                        subtitle: const Text(
+                          'Versão 0.2 (rascunho). O app não substitui acompanhamento profissional e não é serviço de saúde.',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -7,6 +7,7 @@ import '../../features/activities/presentation/activities_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/exercises/presentation/exercises_screen.dart';
 import '../../features/friends/presentation/friends_screen.dart';
+import '../../features/legal/presentation/terms_screen.dart';
 import '../../features/onboarding/presentation/entry_screens.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -26,6 +27,7 @@ final appRouterProvider = Provider<GoRouter>(
       GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/terms', builder: (_, _) => const TermsScreen()),
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/register', builder: (_, _) => const OnboardingScreen()),
       GoRoute(
