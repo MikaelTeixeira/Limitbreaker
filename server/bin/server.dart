@@ -7,8 +7,10 @@ import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/auth/register_conflict.dart';
 import 'package:limit_breaker_local_api/checkpoints/checkpoint_store.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
+import 'package:limit_breaker_local_api/chat/chat_store.dart';
 import 'package:limit_breaker_local_api/friends/friend_code.dart';
 import 'package:limit_breaker_local_api/friends/friend_store.dart';
+import 'package:limit_breaker_local_api/http/chat_routes.dart';
 import 'package:limit_breaker_local_api/http/checkpoint_routes.dart';
 import 'package:limit_breaker_local_api/http/friend_routes.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
@@ -48,6 +50,7 @@ Future<void> main() async {
     resolveProfile: api._profileId,
     store: FriendStore(db),
   );
+  final chat = ChatRoutes(resolveProfile: api._profileId, store: ChatStore(db));
   final workouts = WorkoutRoutes(
     resolveProfile: api._profileId,
     store: PostgresWorkoutStore(db),
@@ -84,6 +87,13 @@ Future<void> main() async {
     ..post('/friends/requests', friends.sendRequest)
     ..post('/friends/requests/<id>/accept', friends.accept)
     ..post('/friends/requests/<id>/decline', friends.decline)
+    ..get('/conversations', chat.list)
+    ..post('/conversations', chat.create)
+    ..get('/conversations/<id>/messages', chat.messages)
+    ..post('/conversations/<id>/messages', chat.send)
+    ..post('/conversations/<id>/members', chat.addMembers)
+    ..delete('/conversations/<id>/members/<profileId>', chat.removeMember)
+    ..delete('/messages/<id>', chat.deleteMessage)
     ..get('/admin/exercises', api.adminExercises)
     ..get('/admin/categories', api.adminCategories)
     ..post('/admin/exercises', api.createExercise)

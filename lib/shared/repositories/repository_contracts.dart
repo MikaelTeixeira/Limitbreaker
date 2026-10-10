@@ -108,9 +108,3 @@ abstract interface class FriendRepository {
   /// Aceita ou recusa um convite existente.
   Future<void> respondToRequest(String requestId, FriendRequestStatus status);
 }
-
-/// Contrato para conversas sociais.
-abstract interface class ChatRepository {
-  /// Lista conversas disponíveis.
-  Future<List<ChatConversation>> getConversations();
-}

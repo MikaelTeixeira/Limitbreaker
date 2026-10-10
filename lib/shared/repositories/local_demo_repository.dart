@@ -13,8 +13,7 @@ class LocalAppRepository
         DashboardRepository,
         RankingRepository,
         AchievementRepository,
-        FriendRepository,
-        ChatRepository {
+        FriendRepository {
   final List<WorkoutSession> _workoutSessions = [];
   final List<ActivitySession> _activities = [];
   final List<FriendSummary> _friends = [];
@@ -205,7 +204,4 @@ class LocalAppRepository
       );
     }
   }
-
-  @override
-  Future<List<ChatConversation>> getConversations() async => const [];
 }

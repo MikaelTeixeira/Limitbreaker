@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
+import '../../chat/application/chat_providers.dart';
 import '../application/friends_providers.dart';
 import '../domain/friends_domain.dart';
 import 'friends_widgets.dart';
@@ -14,10 +16,28 @@ class FriendsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(friendsDataProvider);
     final invites = ref.watch(friendInvitesProvider).value ?? const [];
+    final unread = ref.watch(totalUnreadProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('AMIGOS'),
         actions: [
+          Semantics(
+            label: unread == 0
+                ? 'Conversas'
+                : 'Conversas, $unread não lida${unread == 1 ? '' : 's'}',
+            button: true,
+            excludeSemantics: true,
+            child: IconButton(
+              tooltip: 'Conversas',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () => context.push('/chats'),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(Icons.chat_bubble_outline),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Adicionar amigo',
             onPressed: () => showAddFriendSheet(context),
@@ -129,6 +149,17 @@ class _FriendCard extends ConsumerWidget {
     if (context.mounted) showSnack(context, error ?? '$name foi removido.');
   }
 
+  Future<void> _openChat(BuildContext context, WidgetRef ref) async {
+    try {
+      final id = await ref
+          .read(chatActionsProvider)
+          .openDirect(item.entry.profileId);
+      if (context.mounted) context.push('/chats/$id');
+    } on ChatActionError catch (error) {
+      if (context.mounted) showSnack(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = item.entry;
@@ -153,6 +184,7 @@ class _FriendCard extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         subtitle: Text(friendActivityLabel(e)),
+        onTap: item.isMe ? null : () => _openChat(context, ref),
         trailing: item.isMe
             ? null
             : IconButton(

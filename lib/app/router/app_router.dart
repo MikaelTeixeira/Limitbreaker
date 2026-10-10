@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/access_screens.dart';
 import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/activities/presentation/activities_screen.dart';
+import '../../features/chat/presentation/chat_screens.dart';
+import '../../features/chat/presentation/group_screens.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/evolution/presentation/evolution_screen.dart';
 import '../../features/exercises/presentation/exercises_screen.dart';
@@ -63,6 +65,21 @@ final appRouterProvider = Provider<GoRouter>(
       ),
       GoRoute(path: '/activities', builder: (_, _) => const ActivitiesScreen()),
       GoRoute(path: '/exercises', builder: (_, _) => const ExercisesScreen()),
+      GoRoute(path: '/chats', builder: (_, _) => const ConversationsScreen()),
+      GoRoute(
+        path: '/chats/new-group',
+        builder: (_, _) => const CreateGroupScreen(),
+      ),
+      GoRoute(
+        path: '/chats/:id',
+        builder: (_, state) =>
+            ChatThreadScreen(conversationId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/chats/:id/details',
+        builder: (_, state) =>
+            GroupDetailsScreen(conversationId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(path: '/evolution', builder: (_, _) => const EvolutionScreen()),
       GoRoute(

@@ -28,18 +28,23 @@
 
 - G (`4471cbe`): conquistas oficiais derivadas dos treinos (catálogo de 10 itens com pontos; tela com pontos reais e progresso) e checkpoints pessoais (migration `202610100003`, `GET/POST/PATCH/DELETE /checkpoints`, limite 50, erros 422/409/404/401).
 
+## Implementado — bloco F1
+
+- F1 (`79782fd`): código de amigo real (`LB-XXXXXXXX`), convites entre contas, amizade, ranking de amigos **provisório** por treinos nos últimos 30 dias (não é o Ranking oficial), QR gerado no app, sino com selo por polling; limites de 200 amigos e 50 convites, rate limit de 20/h (migration `202610100004`). Ver `docs/SECURITY.md`.
+
 ## Pendente
 
 - Revalidar `flutter build apk --debug` com toolchain Android funcional.
-- Completar convites, QR real, chat, grupos e notificações.
+- Chat individual e grupos (bloco F2 em andamento; não implementado) e notificações além do selo de convites.
+- Leitura do QR pela câmera (hoje o QR só é gerado) e ranking **oficial** entre amigos.
 - **Pontos das conquistas oficiais ainda não alimentam o cálculo do Ranking** (decisão de produto pendente).
 - Lacuna do cliente: `LocalApi.updateCheckpoint` não consegue limpar a unidade (`lib/shared/data/local_api.dart:237`).
 - Definir normalização oficial do Ranking por modalidade (o tratamento de menos de três categorias foi decidido: renormalizar, ADR-017).
 - **Validação clínica** dos textos dos questionários de saúde e esportivo (hoje propostos) e revisão jurídica dos termos.
-- **Aplicar as migrations** `202610100001_onboarding_performance.sql`, `202610100002_routine_weekdays.sql` e `202610100003_checkpoints.sql` em outros ambientes.
+- **Aplicar as migrations** `202610100001_onboarding_performance.sql`, `202610100002_routine_weekdays.sql` e `202610100003_checkpoints.sql` e `202610100004_friends.sql` em outros ambientes.
 - Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
 - **Google OAuth: deve entrar no escopo futuro** (decisão do usuário em 2026-10-10; fora do escopo atual). Requer configurar credenciais, callbacks/deep links e atualizar os Termos (cláusula 13.4).
-- Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (bloco F proposto; D, E, G e H implementados).
+- Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (F1 implementado; F2 chat/grupos em andamento; D, E, G e H implementados).
 - Revisão jurídica dos Termos 0.2 (`docs/legal/TERMOS_DE_USO.md`) e preenchimento de controlador, DPO, foro e retenção.
 
 ## Proposto ou adiado

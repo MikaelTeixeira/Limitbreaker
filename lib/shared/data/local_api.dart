@@ -207,6 +207,72 @@ class LocalApi {
   Future<Map<String, dynamic>> renameRoutine(String id, String name) =>
       _authorizedJson('PATCH', '/routines/$id', {'name': name});
 
+  Future<List<Map<String, dynamic>>> listConversations() async {
+    final body = await _authenticatedGet('/conversations');
+    return (body['items'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  /// Abre (200) ou cria (201) a conversa direta com um amigo.
+  Future<Map<String, dynamic>> openDirectConversation(String friendProfileId) =>
+      _authorizedJson('POST', '/conversations', {
+        'kind': 'direct',
+        'friendProfileId': friendProfileId,
+      });
+
+  Future<Map<String, dynamic>> createGroupConversation(
+    String title,
+    List<String> memberProfileIds,
+  ) => _authorizedJson('POST', '/conversations', {
+    'kind': 'group',
+    'title': title,
+    'memberProfileIds': memberProfileIds,
+  });
+
+  /// Mensagens mais recentes primeiro: `{items, next_before}`. Marca a
+  /// conversa como lida no servidor.
+  Future<Map<String, dynamic>> listMessages(
+    String conversationId, {
+    int limit = 50,
+    DateTime? before,
+  }) => _authenticatedGet(
+    Uri(
+      path: '/conversations/$conversationId/messages',
+      queryParameters: {
+        'limit': '$limit',
+        if (before != null) 'before': before.toUtc().toIso8601String(),
+      },
+    ).toString(),
+  );
+
+  Future<Map<String, dynamic>> sendMessage(
+    String conversationId,
+    String body,
+  ) => _authorizedJson('POST', '/conversations/$conversationId/messages', {
+    'body': body,
+  });
+
+  Future<Map<String, dynamic>> addConversationMembers(
+    String conversationId,
+    List<String> profileIds,
+  ) => _authorizedJson('POST', '/conversations/$conversationId/members', {
+    'profileIds': profileIds,
+  });
+
+  /// Admin remove outro membro; o próprio id significa sair do grupo.
+  Future<void> removeConversationMember(
+    String conversationId,
+    String profileId,
+  ) async => _authorizedJson(
+    'DELETE',
+    '/conversations/$conversationId/members/$profileId',
+    const {},
+  );
+
+  Future<void> deleteChatMessage(String messageId) async =>
+      _authorizedJson('DELETE', '/messages/$messageId', const {});
+
   /// Código de amigo do usuário (`LB-XXXXXXXX`).
   Future<String> friendCode() async =>
       (await _authenticatedGet('/me/friend-code'))['code'] as String;

@@ -26,6 +26,7 @@ class LocalDatabaseInitializer {
     '202610100002_routine_weekdays.sql',
     '202610100003_checkpoints.sql',
     '202610100004_friends.sql',
+    '202610100005_chat.sql',
   ];
 
   /// Cria o banco e aplica as migrações pendentes para a URL informada.
