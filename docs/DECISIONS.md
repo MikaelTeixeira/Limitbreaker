@@ -75,3 +75,11 @@ Mensagens cruas retornadas pela API ou exceções técnicas não são exibidas a
 - Quando há menos de 3 modalidades, os pesos 75/15/10 do Ranking são renormalizados entre as existentes.
 - Questionário esportivo mede experiência, frequência e marcas de referência (supino, agachamento, corrida); nível inicial = média das respostas aplicáveis × 25.
 - Consequência: respostas ficam em `onboarding_profiles.performance_answers` (dado sensível; nunca em logs). Pendentes: validação clínica e aplicar a migration em outros ambientes.
+
+## ADR-018 — Dependência `qr_flutter` para o QR do código de amigo
+
+**Estado: implementada no bloco F1 (`79782fd`); registrada a posteriori.**
+
+- Decisão: adicionar `qr_flutter` (`^4.1.0` em `pubspec.yaml`) para gerar, no app, o QR do código de amigo (`LB-XXXXXXXX`). O QR só codifica o código, que já é exibido e copiável; nenhum dado novo é exposto.
+- Alternativa considerada: usar o pacote `qr` com `CustomPainter` próprio — menos dependência de alto nível, porém mais código de renderização e de testes para manter.
+- Consequência: a **leitura do QR pela câmera continua pendente** e exigirá outra dependência (leitor/scanner) e a permissão de câmera no Android/iOS, com nova ADR e revisão de privacidade antes de implementar.
