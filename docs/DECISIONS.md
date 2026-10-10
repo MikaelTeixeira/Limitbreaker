@@ -74,7 +74,8 @@ Mensagens cruas retornadas pela API ou exceções técnicas não são exibidas a
 - Saúde: questionário PAR-Q adaptado, sim/não; qualquer "sim" apenas recomenda avaliação médica. Textos **propostos, sem validação clínica**; não é diagnóstico.
 - Quando há menos de 3 modalidades, os pesos 75/15/10 do Ranking são renormalizados entre as existentes.
 - Questionário esportivo mede experiência, frequência e marcas de referência (supino, agachamento, corrida); nível inicial = média das respostas aplicáveis × 25.
-- Consequência: respostas ficam em `onboarding_profiles.performance_answers` (dado sensível; nunca em logs). Pendentes: validação clínica e aplicar a migration em outros ambientes.
+- Consequência: respostas ficam em `onboarding_profiles.performance_answers` (dado sensível; nunca em logs). Pendente: aplicar a migration em outros ambientes.
+- **Status dos textos (2026-10-10): aprovados pelo usuário** para uso como estão — PDF "Textos dos questionarios" (questionário PAR-Q adaptado, questionário esportivo, regra de nível, textos de histórico familiar/limitações/consentimento e resumo dos Termos 0.2). **Sem validação clínica nem revisão jurídica.** O usuário decidiu manter o documento sem dados de controlador/DPO/foro, por ser material de apresentação da faculdade.
 
 ## ADR-018 — Dependência `qr_flutter` para o QR do código de amigo
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
@@ -14,7 +15,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final muscles = ref.watch(muscleAttributesProvider);
     final categories = ref.watch(categoryAttributesProvider);
-    final achievements = ref.watch(achievementsProvider);
+    final achievements = ref.watch(officialAchievementsProvider);
     final stats = ref.watch(profileStatsProvider).value;
     final initialStage = ref.watch(initialStageProvider).value;
     final name = ref.watch(myProfileProvider).value?['display_name'] as String?;
@@ -54,7 +55,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             (stats?.totalWorkouts ?? 0) == 0
-                ? 'SEM TREINOS REGISTRADOS · RANKING #1'
+                ? 'SEM TREINOS REGISTRADOS'
                 : '${stats!.totalWorkouts} TREINOS REGISTRADOS',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall,
@@ -178,37 +179,64 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 28),
-          const SectionHeading('Conquistas', eyebrow: 'Registros liberados'),
+          SectionHeading('Conquistas', eyebrow: 'Registros liberados'),
           const SizedBox(height: 12),
           achievements.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const Card(
+            error: (_, _) => Card(
               child: ListTile(
-                title: Text('Não foi possível carregar as conquistas.'),
+                minTileHeight: 56,
+                title: const Text('Não foi possível carregar as conquistas.'),
+                trailing: TextButton(
+                  onPressed: () => ref.invalidate(officialAchievementsProvider),
+                  child: const Text('TENTAR NOVAMENTE'),
+                ),
               ),
             ),
-            data: (items) => items.isEmpty
-                ? const Card(
-                    child: ListTile(
-                      leading: Icon(Icons.military_tech_outlined),
-                      title: Text('Nenhuma conquista liberada'),
-                      subtitle: Text(
-                        'As conquistas aparecerão aqui após serem alcançadas.',
+            data: (items) {
+              final unlocked = items.where((a) => a.unlocked).toList();
+              return Column(
+                children: [
+                  if (unlocked.isEmpty)
+                    const Card(
+                      child: ListTile(
+                        leading: Icon(Icons.military_tech_outlined),
+                        title: Text('Nenhuma conquista liberada'),
+                        subtitle: Text(
+                          'As conquistas aparecerão aqui após serem alcançadas.',
+                        ),
+                      ),
+                    )
+                  else
+                    for (final item in unlocked)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.military_tech_outlined),
+                          title: Text(item.title),
+                          subtitle: Text('${item.points} pontos'),
+                        ),
+                      ),
+                  Semantics(
+                    button: true,
+                    label:
+                        'Ver todas as conquistas, ${unlocked.length} de ${items.length} desbloqueadas',
+                    excludeSemantics: true,
+                    child: Card(
+                      child: ListTile(
+                        minTileHeight: 56,
+                        leading: const Icon(Icons.emoji_events_outlined),
+                        title: const Text('VER TODAS AS CONQUISTAS'),
+                        subtitle: Text(
+                          '${unlocked.length} de ${items.length} desbloqueadas',
+                        ),
+                        trailing: const Icon(Icons.arrow_forward),
+                        onTap: () => context.push('/achievements'),
                       ),
                     ),
-                  )
-                : Column(
-                    children: items
-                        .map(
-                          (item) => Card(
-                            child: ListTile(
-                              leading: const Icon(Icons.military_tech_outlined),
-                              title: Text(item.title),
-                            ),
-                          ),
-                        )
-                        .toList(),
                   ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 18),
         ],

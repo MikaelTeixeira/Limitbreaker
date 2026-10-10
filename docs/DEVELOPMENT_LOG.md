@@ -146,3 +146,9 @@
 - **Bloco F2** — `6a77a86`: conversas `direct`/`group` entre amigos (migration `database/migrations/202610100005_chat.sql`; até 20 membros, admin de grupo, mensagens de 1 a 2000 caracteres, exclusão lógica pelo autor, contagem de não lidas); polling de 5 s, **sem websocket**; rate limit de 30 mensagens/min por perfil em memória; 404 idêntico para conversa inexistente/alheia; conversa direta continua legível após o fim da amizade (envio bloqueado, 409). Servidor: `server/lib/chat/`, `server/lib/http/chat_routes.dart`; app: `lib/features/chat/`, rotas `/chats`. Testes de app e servidor incluídos no commit; este registro não executou QA novo.
 - **Pendente (não implementado):** notificação push; websocket/tempo real; anexos/imagens; moderação/denúncia/bloqueio; leitura do QR pela câmera; ranking oficial entre amigos; aplicar a migration `202610100005` em outros ambientes.
 - Passada de reconciliação de `docs/qa/auditoria-pdf-telas.md` com o código atual e atualização do Estado consolidado do `docs/BACKLOG.md`.
+
+## 2026-10-10 — Aprovação dos textos dos questionários
+
+- O usuário **aprovou** o PDF "Textos dos questionarios" (Desktop, fora do repositório) para uso como está: PAR-Q adaptado, questionário esportivo, regra de nível, textos de histórico familiar/limitações/consentimento e resumo dos Termos 0.2.
+- **Sem validação clínica nem revisão jurídica.** O usuário decidiu manter o documento sem controlador/DPO/foro, por ser para apresentação da faculdade.
+- Apenas documentação atualizada (`docs/BACKLOG.md`, `docs/DECISIONS.md` ADR-017, `docs/qa/auditoria-pdf-telas.md`); nenhuma tela ou código alterado; sem QA novo. O conteúdo final do Ranking por modalidade segue pendente.

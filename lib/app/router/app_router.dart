@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/achievements/presentation/achievements_screen.dart';
 import '../../features/auth/presentation/access_screens.dart';
 import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/activities/presentation/activities_screen.dart';
@@ -82,6 +83,10 @@ final appRouterProvider = Provider<GoRouter>(
       ),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(path: '/evolution', builder: (_, _) => const EvolutionScreen()),
+      GoRoute(
+        path: '/achievements',
+        builder: (_, _) => const AchievementsScreen(),
+      ),
       GoRoute(
         path: '/workouts/:planId',
         builder: (_, state) =>

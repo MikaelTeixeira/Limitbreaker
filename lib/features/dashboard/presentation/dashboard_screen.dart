@@ -202,23 +202,30 @@ class DashboardScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
-                        Text(
-                          '#1',
-                          style: Theme.of(context).textTheme.displayMedium,
+                        Icon(
+                          result.totalScore == null
+                              ? Icons.leaderboard_outlined
+                              : Icons.leaderboard,
+                          size: 40,
+                          color: AppColors.frost,
                         ),
                         const SizedBox(width: 18),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'POSIÇÃO GLOBAL',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                              Text(
+                                result.totalScore == null
+                                    ? 'SEM PONTUAÇÃO'
+                                    : 'SUA PONTUAÇÃO',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                               const SizedBox(height: 5),
                               Text(
                                 result.totalScore == null
-                                    ? 'Primeira pessoa cadastrada. Registre um treino para pontuar.'
+                                    ? 'Registre um treino para entrar no ranking.'
                                     : '${result.totalScore!.toStringAsFixed(1)} pontos · ${result.rankedCategories.first.category.name}',
                               ),
                             ],
@@ -246,6 +253,11 @@ class DashboardScreen extends ConsumerWidget {
                   Icons.history,
                 ),
                 ('ATRIBUTOS', 'Veja seus gráficos', Icons.radar),
+                (
+                  'CONQUISTAS',
+                  'Acompanhe seu progresso',
+                  Icons.military_tech_outlined,
+                ),
               ].map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -263,6 +275,8 @@ class DashboardScreen extends ConsumerWidget {
                           ? context.go('/profile')
                           : item.$1 == 'HISTÓRICO DE ATIVIDADES'
                           ? context.push('/activities')
+                          : item.$1 == 'CONQUISTAS'
+                          ? context.push('/achievements')
                           : item.$1 == 'RANKING ATUAL'
                           ? context.go('/ranking')
                           : item.$1 == 'AGENDA DE TREINOS'

@@ -18,7 +18,7 @@
 ## Implementado — blocos D–E
 
 - D (`3d5f81c`): Perfil com sequência, total de treinos e gráficos poligonais calculados dos treinos reais (`profile_stats.dart`).
-- E (`5178913`): questionário de saúde PAR-Q adaptado (8) e esportivo (5); respostas em `onboarding_profiles.performance_answers`; nível inicial (Ferro 1 a Diamante 3, 18 estágios) no Perfil; pesos do Ranking renormalizados com menos de 3 modalidades (ADR-017). Textos ainda **propostos**.
+- E (`5178913`): questionário de saúde PAR-Q adaptado (8) e esportivo (5); respostas em `onboarding_profiles.performance_answers`; nível inicial (Ferro 1 a Diamante 3, 18 estágios) no Perfil; pesos do Ranking renormalizados com menos de 3 modalidades (ADR-017). Textos **aprovados pelo usuário** em 2026-10-10 (sem validação clínica).
 
 ## Implementado — bloco H
 
@@ -45,12 +45,12 @@
 - Lacuna do cliente: `LocalApi.updateCheckpoint` não consegue limpar a unidade (`lib/shared/data/local_api.dart:237`).
 - Ranking **global** ainda sem posição real (a aba GLOBAL exibe `#1` fixo em `ranking_screen.dart`) e ranking oficial entre amigos.
 - Definir normalização oficial do Ranking por modalidade (o tratamento de menos de três categorias foi decidido: renormalizar, ADR-017).
-- **Validação clínica** dos textos dos questionários de saúde e esportivo (hoje propostos) e revisão jurídica dos termos.
+- Textos dos questionários e conteúdo de níveis: **aprovados pelo usuário em 2026-10-10** (ADR-017), sem validação clínica nem revisão jurídica. Conteúdo final do Ranking por modalidade segue pendente.
 - **Aplicar as migrations** `202610100001_onboarding_performance.sql`, `202610100002_routine_weekdays.sql` e `202610100003_checkpoints.sql`, `202610100004_friends.sql` e `202610100005_chat.sql` em outros ambientes.
 - Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
 - **Google OAuth: deve entrar no escopo futuro** (decisão do usuário em 2026-10-10; fora do escopo atual). Requer configurar credenciais, callbacks/deep links e atualizar os Termos (cláusula 13.4).
 - Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (blocos D–H implementados; pendências por linha).
-- Revisão jurídica dos Termos 0.2 (`docs/legal/TERMOS_DE_USO.md`) e preenchimento de controlador, DPO, foro e retenção.
+- Revisão jurídica dos Termos 0.2 (`docs/legal/TERMOS_DE_USO.md`): resumo aprovado pelo usuário em 2026-10-10 para apresentação da faculdade; controlador, DPO, foro e retenção ficam deliberadamente sem preenchimento (decisão do usuário).
 
 ## Proposto ou adiado
 

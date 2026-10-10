@@ -7,9 +7,9 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 | 1 | Tela inicial: toque avança com fade-out | ✅ | `entry_screens.dart` (`FadeTransition`) |
 | 2 | Tela de primeiro login | ✅ | `/welcome`, `/login` (`app_router.dart`) |
 | 3–4 | Onboarding: objetivo, idade/altura/peso | ✅ | `onboarding_screen.dart`, persistido na API |
-| 4 | Questionário de saúde | 🟡 | PAR-Q adaptado (8) em `questionnaires.dart`; **texto proposto, sem validação clínica** |
-| 4 | Histórico familiar e limitação física | 🟡 | Telas e persistência existem; histórico familiar é "pergunta demonstrativa" (`onboarding_screen.dart:527`); conteúdo final pendente |
-| 4 | Termos e consentimento | 🟡 | Termos 0.2 com leitor `/terms`; **sem revisão jurídica**; campos de controlador/DPO/foro por preencher |
+| 4 | Questionário de saúde | 🟡 | PAR-Q adaptado (8) em `questionnaires.dart`; texto **aprovado pelo usuário em 2026-10-10**, sem validação clínica |
+| 4 | Histórico familiar e limitação física | 🟡 | Telas e persistência existem; histórico familiar é "pergunta demonstrativa" (`onboarding_screen.dart:527`); textos **aprovados pelo usuário em 2026-10-10** |
+| 4 | Termos e consentimento | 🟡 | Termos 0.2 com leitor `/terms`; resumo **aprovado pelo usuário em 2026-10-10**; **sem revisão jurídica**; controlador/DPO/foro mantidos em branco por decisão do usuário (apresentação da faculdade) |
 | 5 | Dashboard: treino do dia, histórico, sequência, ranking | ✅ | `dashboard_screen.dart`; card Ranking, Agenda, Atividades, Evolução navegam |
 | 5 | Sem barra lateral (só barra inferior) | ✅ | `MainShell` usa `NavigationBar` |
 | 5 | Gráfico de evolução renomeado "Atributos" | ✅ | Card "ATRIBUTOS" abre o Perfil com gráficos reais (`profile_stats.dart`) |
@@ -24,7 +24,7 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 | 8 | Convite chega à outra conta e, ao aceitar, vira amizade | ✅ | Convites entre contas, limites 200/50, rate limit 20/h (F1) |
 | 9 | Conquistas padronizadas e pessoais; só as oficiais pontuam | 🟡 | 10 oficiais derivadas dos treinos + checkpoints via API (bloco G, `4471cbe`); **pendente:** pontos não alimentam o Ranking; `LocalApi.updateCheckpoint` não limpa a unidade (`local_api.dart:237`) |
 | 10 | Perfil: dois gráficos poligonais (músculos e categorias) | ✅ | `profile_stats.dart` (bloco D, `3d5f81c`) |
-| 10 | Questionários de múltipla escolha geram gráficos e nível | ✅ | Nível inicial Ferro 1..Diamante 3 no Perfil (bloco E, `5178913`); regras e textos **propostos** |
+| 10 | Questionários de múltipla escolha geram gráficos e nível | ✅ | Nível inicial Ferro 1..Diamante 3 no Perfil (bloco E, `5178913`); regras e textos **aprovados pelo usuário em 2026-10-10** (sem validação clínica) |
 | 10 | Perfil: estatísticas reais | ✅ | Sequência, total de treinos, conquistas derivadas (blocos D e G); nome real com fallback "SEU PERFIL" |
 | — | Notificações (convites) | 🟡 | Sino com selo por polling e lista de convites (`showInvitesSheet`); **sem push** e sem outros tipos |
 
