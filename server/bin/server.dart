@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
+import 'package:limit_breaker_local_api/auth/register_conflict.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
 import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
@@ -150,8 +151,17 @@ class _Api {
           profileId: profile['id'].toString(),
         ),
       }, status: 201);
-    } on ServerException catch (_) {
-      return _conflict('E-mail ou nome de usuário já cadastrado.');
+    } on ServerException catch (error) {
+      final field = registerConflictField(error.code, error.constraintName);
+      if (field == null) rethrow;
+      return _ok({
+        'error': switch (field) {
+          'email' => 'Este e-mail já está cadastrado.',
+          'username' => 'Este nome de usuário já está em uso.',
+          _ => 'E-mail ou nome de usuário já cadastrado.',
+        },
+        'code': 'duplicate_$field',
+      }, status: 409);
     }
   }
 
