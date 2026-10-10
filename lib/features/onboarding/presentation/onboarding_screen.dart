@@ -174,16 +174,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         final height = double.parse(_height.text.replaceAll(',', '.'));
         final weight = double.parse(_weight.text.replaceAll(',', '.'));
         if (!widget.existingAccount && !_registered) {
-          await LocalApi.instance.register(
-            username: _username.text.trim(),
-            email: _email.text.trim(),
-            displayName: _name.text.trim(),
-            password: _password.text,
-            age: age,
-            heightCm: height,
-            weightKg: weight,
-          );
-          _registered = true;
+          try {
+            await LocalApi.instance.register(
+              username: _username.text.trim(),
+              email: _email.text.trim(),
+              displayName: _name.text.trim(),
+              password: _password.text,
+              age: age,
+              heightCm: height,
+              weightKg: weight,
+            );
+            _registered = true;
+          } on LocalApiException catch (error) {
+            const accountCodes = {
+              'duplicate_username',
+              'duplicate_email',
+              'validation_failed',
+            };
+            if (!accountCodes.contains(error.code)) rethrow;
+            // Os dados de conta ficam na etapa 1; volta para o usuário corrigir.
+            if (mounted) {
+              _message(error.message);
+              await _pageController.animateToPage(
+                0,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+              );
+            }
+            return;
+          }
         }
         final personal = HealthDisclosure(
           questionId: 'general_health',
@@ -230,7 +249,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         await ref.read(onboardingServiceProvider).save(submission);
         if (mounted) context.go('/home');
       } on LocalApiException {
-        if (mounted) _message('Não foi possível salvar. Tente novamente.');
+        if (mounted) {
+          _message(
+            _registered && !widget.existingAccount
+                ? 'Conta criada, mas não foi possível salvar o perfil. Tente novamente.'
+                : 'Não foi possível salvar. Tente novamente.',
+          );
+        }
       } on FormatException {
         if (mounted) _message('Confira idade, altura e peso.');
       } catch (_) {

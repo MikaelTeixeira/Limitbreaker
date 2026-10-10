@@ -104,3 +104,10 @@
 - **Bloco C** — `2286d2e`, `8b0a0c8`, `57590bf`: histórico com filtros/paginação, edição, exclusão lógica e restauração em janela de 60 s; PATCH parcial e falha de restauração recuperável.
 - Verificações automatizadas correspondentes foram acrescentadas nos commits do servidor e app; este registro não executa QA novo.
 - Offline-first com Drift e integração Supabase permanecem adiados por decisão do usuário (ADRs-012/013).
+
+## 2026-10-10 — Cadastro: conflito de e-mail/usuário
+
+- `POST` de cadastro agora distingue duplicidade de e-mail e de nome de usuário (409 com `code` `duplicate_email`/`duplicate_username`) via `server/lib/auth/register_conflict.dart`; erros de banco não relacionados deixam de ser mascarados como conflito.
+- Teste de unidade do servidor e teste `onboarding_signup_live_test.dart` adicionados; registro validado manualmente no Chrome.
+- Verificação desta data: `flutter analyze` sem problemas, `flutter test` 68 passando (2 ignorados), `dart test` do servidor 60 passando.
+- **Pendente:** validar o cadastro no emulador Android e `flutter build apk --debug`; mudanças ainda sem commit.
