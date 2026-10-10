@@ -8,6 +8,7 @@ import '../../../core/widgets/radar_chart.dart';
 import '../../../shared/repositories/repositories.dart';
 import '../../achievements/application/achievements_providers.dart';
 import '../application/initial_stage_provider.dart';
+import 'delete_account_dialog.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -238,10 +239,37 @@ class ProfileScreen extends ConsumerWidget {
               );
             },
           ),
+          const SizedBox(height: 28),
+          const SectionHeading('Conta', eyebrow: 'Ações irreversíveis'),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              minTileHeight: 56,
+              leading: Icon(
+                Icons.delete_forever_outlined,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: const Text('Excluir conta'),
+              subtitle: const Text(
+                'Remove sua conta e todos os seus dados permanentemente.',
+              ),
+              onTap: () => _deleteAccount(context),
+            ),
+          ),
           const SizedBox(height: 18),
         ],
       ),
     );
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const DeleteAccountDialog(),
+    );
+    if (deleted != true || !context.mounted) return;
+    context.go('/welcome');
   }
 
   void _notice(BuildContext context) =>

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/data/local_api.dart';
+import '../../profile/domain/account_deletion.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -359,6 +360,11 @@ class _AdminUsersState extends State<_AdminUsers> {
                           value: 'password',
                           child: Text('Redefinir senha'),
                         ),
+                        if (item['user_type'] != 'administrator')
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Excluir conta'),
+                          ),
                       ],
                     ),
                   ],
@@ -381,7 +387,55 @@ class _AdminUsersState extends State<_AdminUsers> {
     widget.onChanged();
   }
 
+  Future<void> _deleteUser(Map<String, dynamic> item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir conta?'),
+        scrollable: true,
+        content: Text(
+          '@${item['username']} e todos os dados dessa conta (treinos, amigos, '
+          'conversas e dados de saúde) serão removidos permanentemente. '
+          'Esta ação é irreversível.',
+        ),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCELAR'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('EXCLUIR'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    String message;
+    try {
+      await LocalApi.instance.deleteAdminUser(item['id'].toString());
+      message = 'Conta excluída.';
+    } on LocalApiException catch (error) {
+      message = adminDeletionErrorMessage(error.code);
+    } on Object {
+      message = adminDeletionErrorMessage(null);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    setState(() => _items = LocalApi.instance.adminUsers());
+    widget.onChanged();
+  }
+
   Future<void> _accountAction(Map<String, dynamic> item, String action) async {
+    if (action == 'delete') return _deleteUser(item);
     if (action == 'role') {
       await _update(item, {
         'userType': item['user_type'] == 'administrator'

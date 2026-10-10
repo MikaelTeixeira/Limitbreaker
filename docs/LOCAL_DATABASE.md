@@ -65,13 +65,84 @@ dart run bin/initialize_database.dart
 
 Não inclua a senha no comando, em arquivos versionados ou no aplicativo.
 
-O servidor (`start_local_api.ps1`) e o `initialize_database.dart` aplicam as
-migrações listadas em `_migrationFiles` (`server/lib/database/local_database_initializer.dart`)
-automaticamente. **Toda migração nova precisa ser acrescentada a essa lista.**
-Para outro ambiente (staging, máquina nova), aponte `DATABASE_URL` para o banco
-de destino e rode o comando acima; ele aplica só o que falta, em ordem, cada
-arquivo em uma transação. Os SQL também são idempotentes e podem ser aplicados
-manualmente com `psql -f`, mas então registre o arquivo em `schema_migrations`.
+O servidor (`start_local_api.ps1`) e o `initialize_database.dart` aplicam
+automaticamente todo `database/migrations/*.sql` ainda não registrado, em ordem
+de nome; **não há mais lista a manter**. Basta criar o arquivo novo.
+
+### Controle de migrações (`schema_migrations`)
+
+`schema_migrations(version text primary key, checksum text, applied_at timestamptz)`
+guarda, para cada migração aplicada, a versão (nome do arquivo sem `.sql`) e o
+SHA-256 do conteúdo (CRLF normalizado para LF). Bancos criados com o formato
+antigo (`filename`) são convertidos no primeiro uso, sem reaplicar nada, e os
+checksums que faltam são preenchidos com o arquivo atual (backfill).
+
+```powershell
+Set-Location server
+dart run bin/migrate.dart status   # aplicada / pendente / ALTERADA / SEM ARQUIVO
+dart run bin/migrate.dart up       # cria o banco se faltar e aplica as pendentes
+dart run bin/migrate.dart verify   # exit 1 se arquivo aplicado mudou, sumiu ou há lacuna
+```
+
+A conexão vem de `DATABASE_URL` (variável de ambiente ou `server/.env`); a URL
+nunca é impressa. Cada migração roda em uma transação própria com lock
+consultivo (`pg_advisory_xact_lock`), então duas execuções simultâneas não se
+atropelam. `up` recusa continuar se `verify` achar problema. **Nunca edite uma
+migração já aplicada**: crie uma nova. `verify` serve como porta de CI.
+
+### Aplicar em outro ambiente (staging, produção, máquina nova)
+
+1. Faça backup do banco de destino (`pg_dump -Fc`).
+2. Aponte `DATABASE_URL` para o destino (usuário com `CREATEDB` apenas se o
+   banco ainda não existir; `pgcrypto` precisa estar disponível).
+3. `dart run bin/migrate.dart status` e confira o que está pendente.
+4. `dart run bin/migrate.dart up` (aplica na ordem dos nomes, uma transação por arquivo).
+5. `dart run bin/migrate.dart verify` deve imprimir `OK`.
+6. Suba a API apenas depois, para o `initialize` não competir com o passo 4.
+
+**Rollback manual** (não existe `down`): a falha de uma migração desfaz só ela
+(transação), as anteriores permanecem. Para desfazer uma já aplicada, restaure o
+backup do passo 1 ou escreva uma migração nova que reverta o efeito; só em
+último caso apague a linha em `schema_migrations` depois de reverter o SQL à mão.
+
+### Migrações 202610100001..6
+
+| Versão | Conteúdo |
+|---|---|
+| `202610100001_onboarding_performance` | respostas de desempenho (`performance_answers jsonb`) |
+| `202610100002_routine_weekdays` | dias da semana das rotinas |
+| `202610100003_checkpoints` | metas/checkpoints por perfil |
+| `202610100004_friends` | `friend_code`, `friend_requests`, `friendships` |
+| `202610100005_chat` | `conversations`, `conversation_members`, `messages` |
+| `202610100006_account_deletion` | `account_deletions` (só motivo e data); `users.profile_id` e `app_events.created_by` com FK ajustada |
+
+### Exclusão de conta (LGPD, implementado)
+
+`DELETE /me` (corpo `{password}`) e `DELETE /admin/users/<id>` apagam a conta e
+**todos** os dados do perfil em uma transação (`server/lib/accounts/account_store.dart`).
+Cascata por FK: sessões, treinos/séries, rotinas, checkpoints, onboarding, saúde,
+limitações, prioridades, sugestões, convites, amizades, participações e
+mensagens do usuário. Explícito no código: conversas diretas do usuário são
+apagadas inteiras; em grupos o membro sai, o membro mais antigo é promovido se
+não restar administrador, e o grupo vazio é apagado. Eventos criados por um
+administrador excluído permanecem (`created_by` nulo). `account_deletions`
+registra apenas `deleted_at` e `reason` (`self`/`admin`).
+
+| Situação | Resposta |
+|---|---|
+| sucesso | 204 |
+| sem sessão | 401 |
+| senha errada | 403 `invalid_password` |
+| corpo inválido | 422 `validation_failed` |
+| 6ª tentativa na hora (por conta) | 429 `rate_limited` |
+| último administrador ativo se excluindo | 409 `last_admin` |
+| admin: chamador não é administrador | 403 `forbidden` |
+| admin: alvo é administrador | 409 `cannot_delete_admin` |
+| admin: alvo é ele mesmo | 409 `use_self_delete` |
+| admin: alvo inexistente | 404 |
+
+Limite de tentativas é em memória (reiniciar a API zera). Testes:
+`server/test/accounts/account_deletion_test.dart` (banco PostgreSQL descartável).
 
 ## API local de desenvolvimento
 

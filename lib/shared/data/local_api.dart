@@ -68,6 +68,22 @@ class LocalApi {
     await _storage.delete(key: _userTypeKey);
   }
 
+  /// Exclui a própria conta e todos os dados; limpa a sessão local ao concluir.
+  Future<void> deleteMyAccount(String password) async {
+    final request = http.Request('DELETE', Uri.parse('$_baseUrl/me'))
+      ..headers.addAll({
+        'content-type': 'application/json',
+        'authorization': 'Bearer ${await _token()}',
+      })
+      ..body = jsonEncode({'password': password});
+    _decode(await http.Response.fromStream(await request.send()));
+    await signOut();
+  }
+
+  /// Exclui uma conta standard pelo painel administrativo.
+  Future<void> deleteAdminUser(String id) =>
+      _adminRequest('DELETE', '/admin/users/$id', const {});
+
   /// Busca o perfil físico da sessão para continuar um onboarding pendente.
   Future<Map<String, dynamic>> currentProfile() => _authenticatedGet('/me');
 

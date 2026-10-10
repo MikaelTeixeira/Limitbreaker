@@ -4,12 +4,14 @@ import 'dart:math';
 
 import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
+import 'package:limit_breaker_local_api/accounts/account_store.dart';
 import 'package:limit_breaker_local_api/auth/register_conflict.dart';
 import 'package:limit_breaker_local_api/checkpoints/checkpoint_store.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
 import 'package:limit_breaker_local_api/chat/chat_store.dart';
 import 'package:limit_breaker_local_api/friends/friend_code.dart';
 import 'package:limit_breaker_local_api/friends/friend_store.dart';
+import 'package:limit_breaker_local_api/http/account_routes.dart';
 import 'package:limit_breaker_local_api/http/chat_routes.dart';
 import 'package:limit_breaker_local_api/http/checkpoint_routes.dart';
 import 'package:limit_breaker_local_api/http/friend_routes.dart';
@@ -51,6 +53,7 @@ Future<void> main() async {
     store: FriendStore(db),
   );
   final chat = ChatRoutes(resolveProfile: api._profileId, store: ChatStore(db));
+  final accounts = AccountRoutes(store: AccountStore(db));
   final workouts = WorkoutRoutes(
     resolveProfile: api._profileId,
     store: PostgresWorkoutStore(db),
@@ -60,6 +63,7 @@ Future<void> main() async {
     ..post('/auth/register', api.register)
     ..post('/auth/login', api.login)
     ..get('/me', api.me)
+    ..delete('/me', accounts.deleteMe)
     ..get('/me/onboarding', onboarding.get)
     ..put('/me/onboarding', onboarding.put)
     ..get('/me/workout-suggestions', onboarding.suggestions)
@@ -101,6 +105,7 @@ Future<void> main() async {
     ..delete('/admin/exercises/<id>', api.deleteExercise)
     ..get('/admin/users', api.adminUsers)
     ..patch('/admin/users/<id>', api.updateUser)
+    ..delete('/admin/users/<id>', accounts.deleteUser)
     ..post('/admin/events', api.createEvent)
     ..patch('/admin/events/<id>/start', api.startEvent)
     ..patch('/admin/events/<id>/finish', api.finishEvent);
