@@ -34,10 +34,6 @@ class AchievementsScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '12 PONTOS',
-                      style: TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    Text(
                       'Somente conquistas oficiais',
                       textAlign: TextAlign.end,
                     ),
@@ -73,17 +69,9 @@ class AchievementsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           const Card(
             child: ListTile(
-              leading: Icon(Icons.flag_outlined),
-              title: Text('Correr 10 km'),
-              subtitle: Text('Meta criada por você · 52%'),
-              trailing: Icon(Icons.arrow_forward),
-            ),
-          ),
-          const Card(
-            child: ListTile(
               leading: Icon(Icons.add),
               title: Text('CRIAR CHECKPOINT'),
-              subtitle: Text('Defina uma meta pessoal'),
+              subtitle: Text('Em breve: defina metas pessoais.'),
             ),
           ),
         ],

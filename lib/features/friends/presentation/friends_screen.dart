@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
@@ -232,14 +233,30 @@ class FriendsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Center(
-                child: SelectableText(
-                  'LB-VICTOR-2048',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SelectableText(
+                    'LB-VICTOR-2048',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                    ),
                   ),
-                ),
+                  IconButton(
+                    tooltip: 'Copiar código',
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        const ClipboardData(text: 'LB-VICTOR-2048'),
+                      );
+                      if (!sheetContext.mounted) return;
+                      ScaffoldMessenger.of(sheetContext).showSnackBar(
+                        const SnackBar(content: Text('Código copiado.')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy),
+                  ),
+                ],
               ),
               const SizedBox(height: 18),
               TextField(

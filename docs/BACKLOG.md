@@ -21,7 +21,9 @@
 - Definir normalização oficial do Ranking por modalidade e tratamento oficial para menos de três categorias.
 - Definir conteúdo final de questionários, termos, níveis e nomes do Ranking.
 - Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
-- Configurar Google OAuth e callbacks/deep links se o fluxo entrar no escopo.
+- **Google OAuth: deve entrar no escopo futuro** (decisão do usuário em 2026-10-10; fora do escopo atual). Requer configurar credenciais, callbacks/deep links e atualizar os Termos (cláusula 13.4).
+- Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (blocos D–H propostos).
+- Revisão jurídica dos Termos 0.2 (`docs/legal/TERMOS_DE_USO.md`) e preenchimento de controlador, DPO, foro e retenção.
 
 ## Proposto ou adiado
 

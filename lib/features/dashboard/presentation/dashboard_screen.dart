@@ -36,7 +36,7 @@ class DashboardScreen extends ConsumerWidget {
           sliver: SliverList.list(
             children: [
               Text(
-                'BOM DIA, MIKAEL.',
+                'BOM DIA.',
                 style: Theme.of(context).textTheme.displayMedium,
               ),
               const SizedBox(height: 6),
@@ -214,6 +214,7 @@ class DashboardScreen extends ConsumerWidget {
                   'Organize sua semana',
                   Icons.calendar_today_outlined,
                 ),
+                ('RANKING ATUAL', 'Veja sua posição', Icons.leaderboard),
                 ('HISTÓRICO DE EVOLUÇÃO', 'Compare períodos', Icons.timeline),
                 (
                   'HISTÓRICO DE ATIVIDADES',
@@ -238,6 +239,8 @@ class DashboardScreen extends ConsumerWidget {
                           ? context.go('/profile')
                           : item.$1 == 'HISTÓRICO DE ATIVIDADES'
                           ? context.push('/activities')
+                          : item.$1 == 'RANKING ATUAL'
+                          ? context.go('/ranking')
                           : item.$1 == 'AGENDA DE TREINOS'
                           ? context.push('/workouts')
                           : _notice(

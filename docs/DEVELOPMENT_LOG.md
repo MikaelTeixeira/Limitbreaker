@@ -111,3 +111,10 @@
 - Teste de unidade do servidor e teste `onboarding_signup_live_test.dart` adicionados; registro validado manualmente no Chrome.
 - Verificação desta data: `flutter analyze` sem problemas, `flutter test` 68 passando (2 ignorados), `dart test` do servidor 60 passando.
 - **Pendente:** validar o cadastro no emulador Android e `flutter build apk --debug`; mudanças ainda sem commit.
+
+## 2026-10-10 — Termos 0.2 e auditoria contra o PDF
+
+- Redigidos Termos de Uso e Política de Privacidade 0.2 (`docs/legal/`, asset `assets/legal/`), com tela `/terms` e link no onboarding; versão de aceite passa a `0.2`. **Rascunho sem revisão jurídica.**
+- Auditoria completa do app contra o PDF de telas: `docs/qa/auditoria-pdf-telas.md`.
+- Ajustes: saudação sem nome fixo, card Ranking no Dashboard, remoção de dados fictícios em Conquistas, copiar código em Amigos; golden do Dashboard atualizado.
+- Google OAuth registrado como escopo futuro (backlog). Verificação: `flutter analyze` limpo, `flutter test` 68 passando.
