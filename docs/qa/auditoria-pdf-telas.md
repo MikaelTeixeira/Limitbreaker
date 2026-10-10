@@ -8,10 +8,10 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 | 2 | Tela de primeiro login | ✅ | `/welcome`, `/login` |
 | 3–4 | Onboarding: objetivo, idade/altura/peso | ✅ | `onboarding_screen.dart`, persistido na API |
 | 4 | Questionário de saúde, histórico familiar, limitação física, termos | 🟡 | Telas existem; saúde = PAR-Q adaptado (8) em `questionnaires.dart`; histórico familiar e limitações seguem demonstrativos; **textos propostos, sem validação clínica**. Termos 0.2 redigidos (`docs/legal/`), **sem revisão jurídica** |
-| 5 | Dashboard: treino do dia, histórico, sequência, ranking | 🟡 | Treino do dia e sequência ok; cards de Agenda/Ranking/Atividades navegam; **"Histórico de evolução" ainda é aviso "em desenvolvimento"** |
+| 5 | Dashboard: treino do dia, histórico, sequência, ranking | 🟡 | Treino do dia e sequência ok; cards de Agenda/Ranking/Atividades navegam; Histórico de evolução em `/evolution` (bloco H, `ce7089d`) |
 | 5 | Sem barra lateral (só barra inferior) | ✅ | `MainShell` usa `NavigationBar` |
 | 5 | Gráfico de evolução renomeado "Atributos" | 🟡 | Card "ATRIBUTOS" abre o Perfil, cujos gráficos agora usam dados dos treinos (ver 10) |
-| 5 | Cards abrem "falsa página" em tela cheia (agenda editável, ranking, evolução) | 🟡 | Agenda/Ranking abrem telas próprias; Evolução ausente; edição de agenda não validada contra o PDF |
+| 5 | Cards abrem "falsa página" em tela cheia (agenda editável, ranking, evolução) | ✅ | Agenda editável (`/schedule`, `weekdays` nas rotinas), Ranking e Evolução (`/evolution`) abrem telas próprias (bloco H, `ce7089d`); migration `202610100002` pendente em outros ambientes |
 | 6 | Ranking: posição global e entre amigos | 🟡 | Abas Global/Amigos existem; amigos e posição **sem dados reais** (sem backend social) |
 | 6 | Pesos 75/15/10; só conquistas oficiais contam | ✅ (cálculo) | `ranking_calculator.dart`; normalização oficial pendente |
 | 8 | Lista de amigos, posições, chats individuais e grupos | ❌ | Dados **simulados**; chat é aviso "demonstrativo"; sem grupos |
@@ -34,4 +34,4 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 - ✅ **E (implementado, `5178913`) — Questionários → nível** (ADR-017); pendente validação clínica e migration em outros ambientes.
 - **F — Social real:** código/QR de usuário, convites entre contas, notificações, amizade, chat individual e grupos (backend + migrações).
 - **G — Conquistas e checkpoints:** motor de conquistas oficiais, CRUD de checkpoints pessoais.
-- **H — Dashboard:** card/tela de Histórico de evolução e agenda editável.
+- ✅ **H (implementado, `ce7089d`) — Dashboard:** card/tela de Histórico de evolução e agenda editável.

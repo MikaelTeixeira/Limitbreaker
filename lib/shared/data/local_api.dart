@@ -207,6 +207,40 @@ class LocalApi {
   Future<Map<String, dynamic>> renameRoutine(String id, String name) =>
       _authorizedJson('PATCH', '/routines/$id', {'name': name});
 
+  Future<List<Map<String, dynamic>>> listCheckpoints() async {
+    final body = await _authenticatedGet('/checkpoints');
+    return (body['items'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> createCheckpoint({
+    required String title,
+    required double targetValue,
+    String? unit,
+  }) => _authorizedJson('POST', '/checkpoints', {
+    'title': title,
+    'targetValue': targetValue,
+    'unit': ?unit,
+  });
+
+  /// Atualização parcial; o servidor define `completedAt`.
+  Future<Map<String, dynamic>> updateCheckpoint(
+    String id, {
+    String? title,
+    double? targetValue,
+    String? unit,
+    double? currentValue,
+  }) => _authorizedJson('PATCH', '/checkpoints/$id', {
+    'title': ?title,
+    'targetValue': ?targetValue,
+    'unit': ?unit,
+    'currentValue': ?currentValue,
+  });
+
+  Future<void> deleteCheckpoint(String id) async =>
+      _authorizedJson('DELETE', '/checkpoints/$id', const {});
+
   /// Substitui os dias da agenda (1 = segunda .. 7 = domingo) da rotina.
   Future<Map<String, dynamic>> setRoutineWeekdays(
     String id,

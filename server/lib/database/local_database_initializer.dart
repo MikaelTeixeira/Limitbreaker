@@ -24,6 +24,7 @@ class LocalDatabaseInitializer {
     '202608170007_workout_history_edit.sql',
     '202610100001_onboarding_performance.sql',
     '202610100002_routine_weekdays.sql',
+    '202610100003_checkpoints.sql',
   ];
 
   /// Cria o banco e aplica as migrações pendentes para a URL informada.

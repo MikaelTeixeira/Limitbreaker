@@ -125,3 +125,8 @@
 - **Bloco E** — `5178913`: questionário de saúde PAR-Q adaptado (8 perguntas sim/não) e questionário esportivo (5 perguntas, pontos 0–4, `null` = não se aplica) em `lib/features/onboarding/domain/questionnaires.dart`; respostas persistidas em `onboarding_profiles.performance_answers` (`database/migrations/202610100001_onboarding_performance.sql`); nível inicial exibido no Perfil; ranking renormaliza os pesos 75/15/10 quando há menos de 3 modalidades; catálogo Ferro/Bronze/Prata/Ouro/Platina/Diamante × 3 (18 estágios).
 - Decisões do usuário registradas na ADR-017. Textos para revisão: PDF "Textos dos questionarios.pdf" gerado no Desktop (fora do repositório).
 - **Pendente:** validação clínica dos textos dos questionários; revisão jurídica dos Termos; aplicar a migration `202610100001` em outros ambientes. Este registro não executou QA novo.
+
+## 2026-10-10 — Bloco H: Histórico de evolução e agenda editável
+
+- **Bloco H** — `ce7089d`: tela `/evolution` (8 semanas, treinos e volume; `lib/features/evolution/`) e agenda editável `/schedule` (`lib/features/schedule/`) com dias da semana nas rotinas. Migration `database/migrations/202610100002_routine_weekdays.sql`; `GET /routines/today`; `PATCH` de `weekdays` com erros 422 para valores inválidos (`server/lib/http/routine_routes.dart`, `routine_store.dart`). Testes de app e servidor incluídos no commit; este registro não executou QA novo.
+- **Pendente:** aplicar as migrations `202610100001` e `202610100002` em outros ambientes.

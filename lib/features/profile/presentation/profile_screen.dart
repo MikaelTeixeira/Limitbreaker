@@ -5,6 +5,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../core/widgets/radar_chart.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../../achievements/application/achievements_providers.dart';
 import '../application/initial_stage_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -87,7 +88,11 @@ class ProfileScreen extends ConsumerWidget {
                 value: '${stats?.totalWorkouts ?? 0}',
                 label: 'treinos',
               ),
-              const MetricTile(value: '0', label: 'conquistas'),
+              MetricTile(
+                value:
+                    '${ref.watch(unlockedAchievementsCountProvider).value ?? 0}',
+                label: 'conquistas',
+              ),
             ],
           ),
           const SizedBox(height: 32),

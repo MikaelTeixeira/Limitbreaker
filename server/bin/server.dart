@@ -5,7 +5,9 @@ import 'dart:math';
 import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/auth/register_conflict.dart';
+import 'package:limit_breaker_local_api/checkpoints/checkpoint_store.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
+import 'package:limit_breaker_local_api/http/checkpoint_routes.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
 import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
 import 'package:limit_breaker_local_api/http/routine_routes.dart';
@@ -35,6 +37,10 @@ Future<void> main() async {
     resolveProfile: api._profileId,
     store: PostgresRoutineStore(db),
   );
+  final checkpoints = CheckpointRoutes(
+    resolveProfile: api._profileId,
+    store: PostgresCheckpointStore(db),
+  );
   final workouts = WorkoutRoutes(
     resolveProfile: api._profileId,
     store: PostgresWorkoutStore(db),
@@ -60,6 +66,10 @@ Future<void> main() async {
     ..post('/routines/<id>/restore', routines.restore)
     ..patch('/routines/<id>', routines.rename)
     ..delete('/routines/<id>', routines.delete)
+    ..get('/checkpoints', checkpoints.list)
+    ..post('/checkpoints', checkpoints.create)
+    ..patch('/checkpoints/<id>', checkpoints.update)
+    ..delete('/checkpoints/<id>', checkpoints.delete)
     ..get('/admin/exercises', api.adminExercises)
     ..get('/admin/categories', api.adminCategories)
     ..post('/admin/exercises', api.createExercise)
