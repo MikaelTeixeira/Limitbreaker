@@ -152,3 +152,12 @@
 - O usuário **aprovou** o PDF "Textos dos questionarios" (Desktop, fora do repositório) para uso como está: PAR-Q adaptado, questionário esportivo, regra de nível, textos de histórico familiar/limitações/consentimento e resumo dos Termos 0.2.
 - **Sem validação clínica nem revisão jurídica.** O usuário decidiu manter o documento sem controlador/DPO/foro, por ser para apresentação da faculdade.
 - Apenas documentação atualizada (`docs/BACKLOG.md`, `docs/DECISIONS.md` ADR-017, `docs/qa/auditoria-pdf-telas.md`); nenhuma tela ou código alterado; sem QA novo. O conteúdo final do Ranking por modalidade segue pendente.
+
+## 2026-10-10 — Validação QA: Android, API real e web
+
+- **Android (emulador `limitbreaker_pixel`):** `flutter build apk --debug --dart-define=LOCAL_API_BASE_URL=http://10.0.2.2:8080` concluído; cadastro completo (8 etapas, incluindo PAR-Q de 8 perguntas, questionário esportivo de 5, termos com `/terms`) validado até o Dashboard. Perfil mostrou "Nível inicial: Platina 1"; Amigos mostrou QR e código de amigo. Conduzido por `adb`, sem portal de dispositivo.
+- **Bugs achados no teste Android e corrigidos:** (1) a rota `/achievements` não existia, então a tela de Conquistas era inalcançável (agora acessível pelo Perfil e pelo item CONQUISTAS do Dashboard); (2) o card de ranking do Dashboard exibia texto fixo "#1 · Primeira pessoa cadastrada" (agora "SEM PONTUAÇÃO · Registre um treino para entrar no ranking.").
+- **API real (127.0.0.1:8080):** fluxo ponta a ponta validado por `test/e2e/api_flow_live_test.dart` (cadastro/login/onboarding com `performance`, treino e rotina com weekdays, checkpoint, amigos, chat direto e em grupo, falhas 401/404/409). Pula sozinho sem API.
+- **Não executado:** teste no Chrome real. A extensão claude-in-chrome não estava disponível e o portal do Maestri não digita em campos Flutter web. `flutter test --platform chrome` travou por ambiente (sem saída em 10 min; sem resultado, não é falha de teste).
+- **Totais:** `flutter analyze` limpo; 288 testes Flutter (4 ao vivo pulados sem `LIMITBREAKER_LIVE_API=1`); 114 testes do servidor.
+- **Usuários de teste deixados no banco local** (não há rota para excluir contas): `teste_a_`, `teste_b_` e `teste_c_` com sufixos `1791658667060` e `1791658678202`; e `teste_android_659577`.

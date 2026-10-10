@@ -54,3 +54,11 @@ flutter run -d emulator-5554 --dart-define=LOCAL_API_BASE_URL=http://10.0.2.2:80
 `10.0.2.2` é o `127.0.0.1` do PC visto pelo emulador, então a API continua só em loopback.
 
 Verificado no emulador: abertura, login contra a API, carga do perfil e abertura do onboarding quando `GET /me/onboarding` devolve 404. Não verificado no aparelho: onboarding completo, rotinas e histórico (cobertos por testes automatizados, não por teste manual). Celular físico continua exigindo a API fora de loopback e liberação no firewall.
+
+## Validação de cadastro no Android (2026-10-10)
+
+- `flutter build apk --debug --dart-define=LOCAL_API_BASE_URL=http://10.0.2.2:8080` gerou `build/app/outputs/flutter-apk/app-debug.apk` (cerca de 112 s). Sem o define, o app usa `127.0.0.1`, inalcançável no emulador.
+- No `limitbreaker_pixel`, o cadastro completo (8 etapas, com termos abrindo `/terms`) chegou ao Dashboard. Perfil exibiu o nível inicial (Platina 1) e Amigos exibiu QR e código de amigo. Teste manual por `adb`.
+- Bugs achados e já corrigidos: rota `/achievements` ausente (tela inalcançável) e texto fixo do card de ranking do Dashboard.
+- Pendente/não verificado: Conquistas no Android após a correção, rotinas e histórico no aparelho, aparelho físico. Teste no Chrome real não foi feito (extensão indisponível; `flutter test --platform chrome` travou por ambiente).
+- Usuário de teste deixado no banco local: `teste_android_659577` (sem rota para excluir contas).
