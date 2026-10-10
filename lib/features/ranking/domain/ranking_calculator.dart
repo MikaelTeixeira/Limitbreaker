@@ -19,7 +19,8 @@ enum RankingCalculationStatus {
   unavailable,
 }
 
-enum RankingMetal { bronze, silver, gold, diamond, platinum }
+/// Ordem de progressão decidida pelo produto (2026-10-10).
+enum RankingMetal { iron, bronze, silver, gold, platinum, diamond }
 
 class RankingStage {
   const RankingStage({
@@ -33,22 +34,23 @@ class RankingStage {
   final double minimumScore;
 
   String get metalLabel => switch (metal) {
+    RankingMetal.iron => 'Ferro',
     RankingMetal.bronze => 'Bronze',
     RankingMetal.silver => 'Prata',
     RankingMetal.gold => 'Ouro',
-    RankingMetal.diamond => 'Diamante',
     RankingMetal.platinum => 'Platina',
+    RankingMetal.diamond => 'Diamante',
   };
 
   String get label => '$metalLabel $stage';
 }
 
 abstract final class RankingStageCatalog {
-  static const _bandSize = 100 / 15;
+  static const _bandSize = 100 / 18;
 
   /// Encontra o estágio visual correspondente a uma pontuação.
   static RankingStage forScore(double score) {
-    final index = (score.clamp(0, 100) / _bandSize).floor().clamp(0, 14);
+    final index = (score.clamp(0, 100) / _bandSize).floor().clamp(0, 17);
     return RankingStage(
       metal: RankingMetal.values[index ~/ 3],
       stage: (index % 3) + 1,
@@ -57,7 +59,7 @@ abstract final class RankingStageCatalog {
   }
 
   static List<RankingStage> get all => List.generate(
-    15,
+    18,
     (index) => RankingStage(
       metal: RankingMetal.values[index ~/ 3],
       stage: (index % 3) + 1,
@@ -118,10 +120,18 @@ class RankingCalculator {
           ..sort((a, b) => b.normalizedScore.compareTo(a.normalizedScore));
     final top = sorted.take(3).toList(growable: false);
     if (top.length < 3) {
+      // Decisão do produto (2026-10-10): renormalizar os pesos restantes.
+      final used = weights.take(top.length).toList(growable: false);
+      final sum = used.reduce((a, b) => a + b);
+      final renormalized = [for (final w in used) w / sum];
+      final partial = List.generate(
+        top.length,
+        (index) => top[index].normalizedScore * renormalized[index],
+      ).reduce((a, b) => a + b);
       return RankingCalculationResult(
-        totalScore: null,
+        totalScore: partial,
         rankedCategories: top,
-        appliedWeights: weights.take(top.length).toList(growable: false),
+        appliedWeights: renormalized,
         isProvisional: true,
         status: RankingCalculationStatus.provisionalInsufficientCategories,
         calculatedAt: calculatedAt,

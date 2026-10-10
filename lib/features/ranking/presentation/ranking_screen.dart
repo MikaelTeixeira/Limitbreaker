@@ -158,7 +158,7 @@ class _CurrentStage extends StatelessWidget {
         leading: const Icon(Icons.workspace_premium_outlined),
         title: Text(
           result.totalScore == null
-              ? 'PRÓXIMO ESTÁGIO: BRONZE I'
+              ? 'PRÓXIMO ESTÁGIO: FERRO 1'
               : stage.label.toUpperCase(),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),

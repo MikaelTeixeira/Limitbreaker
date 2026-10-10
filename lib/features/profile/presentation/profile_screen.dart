@@ -13,6 +13,8 @@ class ProfileScreen extends ConsumerWidget {
     final muscles = ref.watch(muscleAttributesProvider);
     final categories = ref.watch(categoryAttributesProvider);
     final achievements = ref.watch(achievementsProvider);
+    final stats = ref.watch(profileStatsProvider).value;
+    final name = ref.watch(myProfileProvider).value?['display_name'] as String?;
     return Scaffold(
       appBar: AppBar(
         title: const Text('PERFIL'),
@@ -27,38 +29,55 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          const Center(
+          Center(
             child: CircleAvatar(
               radius: 44,
               backgroundColor: AppColors.graphite,
               child: Text(
-                '—',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+                (name == null || name.isEmpty) ? '—' : name[0].toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            'SEU PERFIL',
+            (name == null || name.isEmpty ? 'SEU PERFIL' : name).toUpperCase(),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 4),
           Text(
-            'SEM TREINOS REGISTRADOS · RANKING #1',
+            (stats?.totalWorkouts ?? 0) == 0
+                ? 'SEM TREINOS REGISTRADOS · RANKING #1'
+                : '${stats!.totalWorkouts} TREINOS REGISTRADOS',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall,
           ),
           const SizedBox(height: 24),
-          const Row(
+          Row(
             children: [
-              MetricTile(value: '0', label: 'sequência', accent: true),
-              MetricTile(value: '0', label: 'treinos'),
-              MetricTile(value: '0', label: 'conquistas'),
+              MetricTile(
+                value: '${stats?.streakDays ?? 0}',
+                label: 'sequência',
+                accent: true,
+              ),
+              MetricTile(
+                value: '${stats?.totalWorkouts ?? 0}',
+                label: 'treinos',
+              ),
+              const MetricTile(value: '0', label: 'conquistas'),
             ],
           ),
           const SizedBox(height: 32),
-          const SectionHeading('Mapa muscular', eyebrow: 'Aguardando dados'),
+          SectionHeading(
+            'Mapa muscular',
+            eyebrow: (stats?.muscles.length ?? 0) < 3
+                ? 'Aguardando dados'
+                : 'Por volume',
+          ),
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -88,7 +107,12 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 28),
-          const SectionHeading('Modalidades', eyebrow: 'Aguardando dados'),
+          SectionHeading(
+            'Modalidades',
+            eyebrow: (stats?.categories.length ?? 0) < 3
+                ? 'Aguardando dados'
+                : 'Por frequência',
+          ),
           const SizedBox(height: 12),
           Card(
             child: Padding(

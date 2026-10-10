@@ -13,10 +13,10 @@ void main() {
 
   group('RankingCalculator', () {
     test('divide a escala normalizada em quinze estágios', () {
-      expect(RankingStageCatalog.all, hasLength(15));
-      expect(RankingStageCatalog.forScore(0).label, 'Bronze 1');
-      expect(RankingStageCatalog.forScore(20).label, 'Prata 1');
-      expect(RankingStageCatalog.forScore(100).label, 'Platina 3');
+      expect(RankingStageCatalog.all, hasLength(18));
+      expect(RankingStageCatalog.forScore(0).label, 'Ferro 1');
+      expect(RankingStageCatalog.forScore(34).label, 'Prata 1');
+      expect(RankingStageCatalog.forScore(100).label, 'Diamante 3');
     });
 
     test('seleciona as três maiores, ordena e aplica 75/15/10', () {
@@ -75,17 +75,20 @@ void main() {
         result.status,
         RankingCalculationStatus.provisionalInsufficientCategories,
       );
-      expect(result.totalScore, isNull);
+      expect(result.totalScore, 90);
+      expect(result.appliedWeights, [1.0]);
       expect(result.isProvisional, isTrue);
     });
 
-    test('duas categorias retornam provisório sem redistribuir pesos', () {
+    test('duas categorias renormalizam pesos 75/15 e seguem provisórias', () {
       final result = calculator.calculate([
         score(strength, 90),
         score(run, 70),
       ]);
-      expect(result.totalScore, isNull);
-      expect(result.appliedWeights, [.75, .15]);
+      expect(result.appliedWeights[0], closeTo(.75 / .9, 1e-9));
+      expect(result.appliedWeights[1], closeTo(.15 / .9, 1e-9));
+      expect(result.totalScore, closeTo(90 * .75 / .9 + 70 * .15 / .9, 1e-9));
+      expect(result.isProvisional, isTrue);
     });
 
     test('ausência de categorias retorna indisponível', () {

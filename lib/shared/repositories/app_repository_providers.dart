@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/profile/domain/profile_stats.dart';
 import '../../features/ranking/domain/ranking_calculator.dart';
 import '../data/local_api.dart';
 import '../models/models.dart';
@@ -70,14 +71,28 @@ final personalRecordsProvider = FutureProvider<List<PersonalRecord>>(
   (ref) => ref.watch(appRepositoryProvider).getPersonalRecords(),
 );
 
-/// Atributos musculares usados no dashboard.
-final muscleAttributesProvider = FutureProvider<List<RadarAttribute>>(
-  (ref) => ref.watch(appRepositoryProvider).getMuscleAttributes(),
+/// Nome de exibição e estatísticas reais do usuário autenticado (API local).
+final myProfileProvider = FutureProvider<Map<String, dynamic>>(
+  (ref) => LocalApi.instance.currentProfile(),
 );
 
-/// Atributos esportivos usados no dashboard.
+/// Estatísticas derivadas dos treinos persistidos; vazias sem sessão/API.
+final profileStatsProvider = FutureProvider<ProfileStats>((ref) async {
+  try {
+    return ProfileStats.fromWorkouts(await LocalApi.instance.listWorkouts());
+  } catch (_) {
+    return ProfileStats.empty;
+  }
+});
+
+/// Atributos musculares (gráfico poligonal) calculados dos treinos.
+final muscleAttributesProvider = FutureProvider<List<RadarAttribute>>(
+  (ref) async => (await ref.watch(profileStatsProvider.future)).muscles,
+);
+
+/// Atributos por modalidade (gráfico poligonal) calculados dos treinos.
 final categoryAttributesProvider = FutureProvider<List<RadarAttribute>>(
-  (ref) => ref.watch(appRepositoryProvider).getCategoryAttributes(),
+  (ref) async => (await ref.watch(profileStatsProvider.future)).categories,
 );
 
 /// Resultado atual do ranking.
