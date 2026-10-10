@@ -7,6 +7,7 @@ import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
 import '../application/onboarding_service.dart';
 import '../application/onboarding_submission.dart';
+import '../domain/questionnaires.dart';
 import '../../legal/presentation/terms_screen.dart' show termsVersion;
 import 'sport_priority_carousel.dart';
 
@@ -40,7 +41,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   var _profileError = false;
   UserGoal? _goal;
   ActivityBaseline? _baseline;
-  String? _health;
+  final _yes = <String, bool>{};
+  final _perf = <String, String>{};
   String? _family;
   String? _limitation;
   var _sports = List<SportType?>.filled(3, null);
@@ -112,35 +114,33 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _message('Defina as três modalidades para o Ranking.');
       return false;
     }
-    if (_page == 3 && _health == null) {
-      _message('Selecione uma resposta provisória.');
+    if (_page == 3 && _yes.length < readinessQuestions.length) {
+      _message('Responda todas as perguntas de saúde.');
       return false;
     }
     if (_page == 3 && _baseline == null) {
       _message('Informe sua rotina de atividade.');
       return false;
     }
-    if (_page == 3 &&
-        _health == 'Possuo uma condição' &&
-        _personalDescription.text.trim().length < 3) {
-      _message('Descreva a condição informada.');
+    if (_page == 4 && _perf.length < performanceQuestions.length) {
+      _message('Responda todas as perguntas do questionário esportivo.');
       return false;
     }
-    if (_page == 4 && _family == null) {
+    if (_page == 5 && _family == null) {
       _message('Selecione uma resposta provisória.');
       return false;
     }
-    if (_page == 4 &&
+    if (_page == 5 &&
         _family == 'Possuo uma condição' &&
         _familyDescription.text.trim().length < 3) {
       _message('Descreva a condição informada.');
       return false;
     }
-    if (_page == 5 && _limitation == null) {
+    if (_page == 6 && _limitation == null) {
       _message('Informe se existe alguma limitação.');
       return false;
     }
-    if (_page == 5 &&
+    if (_page == 6 &&
         _limitation == 'Possuo uma limitação' &&
         (_limitationRegion.text.trim().length < 2 ||
             _limitationType.text.trim().length < 2 ||
@@ -150,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _message('Confira região, tipo e intensidade da limitação.');
       return false;
     }
-    if (_page == 6 && !_consent) {
+    if (_page == 7 && !_consent) {
       _message('O aceite é necessário para continuar.');
       return false;
     }
@@ -163,7 +163,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _next() async {
     if (_saving || _loadingProfile || _profileError) return;
     if (!_validCurrent()) return;
-    if (_page < 6) {
+    if (_page < 7) {
       await _pageController.nextPage(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -205,15 +205,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             return;
           }
         }
-        final personal = HealthDisclosure(
-          questionId: 'general_health',
-          status: _health == 'Possuo uma condição'
-              ? DisclosureStatus.reported
-              : DisclosureStatus.noProblem,
-          description: _health == 'Possuo uma condição'
-              ? _personalDescription.text.trim()
-              : null,
-        );
+        final personal = [
+          for (final q in readinessQuestions)
+            HealthDisclosure(
+              questionId: q.id,
+              status: _yes[q.id] == true
+                  ? DisclosureStatus.reported
+                  : DisclosureStatus.noProblem,
+              description: _yes[q.id] == true ? 'Respondeu sim.' : null,
+            ),
+        ];
         final family = HealthDisclosure(
           questionId: 'family_history',
           status: _family == 'Possuo uma condição'
@@ -229,7 +230,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           heightCm: height,
           weightKg: weight,
           sports: _sports.cast<SportType>(),
-          personal: [personal],
+          personal: personal,
           family: [family],
           activityBaseline: _baseline!,
           requiresGentleTraining: _limitation == 'Possuo uma limitação',
@@ -246,6 +247,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ]
               : const [],
           consentVersion: termsVersion,
+          performance: Map.of(_perf),
         );
         await ref.read(onboardingServiceProvider).save(submission);
         if (mounted) context.go('/home');
@@ -282,7 +284,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               icon: const Icon(Icons.arrow_back),
             ),
       title: Text(
-        'ETAPA ${_page + 1} / 7',
+        'ETAPA ${_page + 1} / 8',
         style: Theme.of(context).textTheme.labelSmall,
       ),
       actions: [
@@ -294,7 +296,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(2),
         child: LinearProgressIndicator(
-          value: (_page + 1) / 7,
+          value: (_page + 1) / 8,
           minHeight: 2,
           backgroundColor: AppColors.graphite,
           color: AppColors.frost,
@@ -443,19 +445,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         setState(() => _sports = selection),
                   ),
                 ),
-                _ChoiceStep(
+                _Step(
                   title: 'SAÚDE GERAL',
                   subtitle:
-                      'Pergunta demonstrativa — critérios oficiais pendentes. Não é diagnóstico.',
-                  value: _health,
-                  labels: const [
-                    'Nenhuma condição relevante informada',
-                    'Possuo uma condição',
-                  ],
-                  descriptionController: _personalDescription,
-                  extra: Column(
+                      'Questionário de prontidão adaptado (proposto, sem validação clínica). Não é diagnóstico; um "sim" apenas recomenda avaliação médica.',
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      for (final q in readinessQuestions)
+                        _YesNoQuestion(
+                          text: q.text,
+                          value: _yes[q.id],
+                          onChanged: (v) => setState(() => _yes[q.id] = v),
+                        ),
+                      if (_yes.values.any((v) => v))
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Procure um médico antes de iniciar ou intensificar treinos.',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
                       const Text('Sua rotina de atividade'),
                       ChoiceChip(
                         label: const Text('Ativa'),
@@ -472,7 +482,44 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                     ],
                   ),
-                  onChanged: (value) => setState(() => _health = value),
+                ),
+                _Step(
+                  title: 'QUESTIONÁRIO\nESPORTIVO',
+                  subtitle:
+                      'Suas respostas definem seu nível inicial (Ferro a Diamante) e seus gráficos.',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final q in performanceQuestions)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                q.text,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  for (final o in q.options)
+                                    ChoiceChip(
+                                      label: Text(o.label),
+                                      selected: _perf[q.id] == o.id,
+                                      onSelected: (_) =>
+                                          setState(() => _perf[q.id] = o.id),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 _ChoiceStep(
                   title: 'HISTÓRICO FAMILIAR',
@@ -572,7 +619,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(
                     _saving
                         ? 'SALVANDO...'
-                        : _page == 6
+                        : _page == 7
                         ? 'CONCLUIR'
                         : 'CONTINUAR',
                   ),
@@ -765,6 +812,44 @@ class _ChoiceStep extends StatelessWidget {
             decoration: const InputDecoration(labelText: 'Descreva a condição'),
           ),
         ?extra,
+      ],
+    ),
+  );
+}
+
+class _YesNoQuestion extends StatelessWidget {
+  const _YesNoQuestion({
+    required this.text,
+    required this.value,
+    required this.onChanged,
+  });
+  final String text;
+  final bool? value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('Não'),
+              selected: value == false,
+              onSelected: (_) => onChanged(false),
+            ),
+            ChoiceChip(
+              label: const Text('Sim'),
+              selected: value == true,
+              onSelected: (_) => onChanged(true),
+            ),
+          ],
+        ),
       ],
     ),
   );

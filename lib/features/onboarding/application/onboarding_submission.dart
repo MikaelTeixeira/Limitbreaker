@@ -15,6 +15,7 @@ class OnboardingSubmission {
     required this.requiresGentleTraining,
     required this.limitations,
     required this.consentVersion,
+    this.performance = const {},
   });
 
   final UserGoal goal;
@@ -28,6 +29,9 @@ class OnboardingSubmission {
   final bool requiresGentleTraining;
   final List<PhysicalLimitation> limitations;
   final String consentVersion;
+
+  /// Respostas do questionário esportivo (perguntaId -> opçãoId).
+  final Map<String, String> performance;
 
   Map<String, Object?> toJson() {
     final profile = const TrainingProfileCalculator().calculate(
@@ -75,6 +79,7 @@ class OnboardingSubmission {
             },
         ],
       },
+      if (performance.isNotEmpty) 'performance': performance,
       'consent': {'accepted': true, 'version': consentVersion},
     };
   }

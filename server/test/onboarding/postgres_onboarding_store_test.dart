@@ -24,8 +24,13 @@ String? _databaseUrl() {
   return null;
 }
 
-Map<String, Object?> _payload({String goal = 'gain_muscle', int age = 30}) => {
+Map<String, Object?> _payload({
+  String goal = 'gain_muscle',
+  int age = 30,
+  Map<String, String>? performance,
+}) => {
   'goal': goal,
+  if (performance != null) 'performance': performance,
   'profile': {'age': age, 'heightCm': 175, 'weightKg': 72.5},
   'sports': ['running', 'strength', 'cycling'],
   'health': {
@@ -58,6 +63,13 @@ Future<void> main() async {
       );
       if (table.first[0] != true) {
         skip = 'Migração 202608170004 ainda não aplicada.';
+      } else {
+        final migration = File(
+          '../database/migrations/202610100001_onboarding_performance.sql',
+        );
+        for (final statement in migration.readAsStringSync().split(';')) {
+          if (statement.trim().isNotEmpty) await db.execute(statement);
+        }
       }
     } catch (_) {
       skip = 'PostgreSQL local indisponível.';
@@ -197,6 +209,40 @@ Future<void> main() async {
         parameters: {'id': a},
       );
       expect(count.first[0], 3);
+    });
+
+    test('performance é salva, devolvida e substituída por nulo', () async {
+      final answers = {'experience': '6m2y', 'bench_ratio': 'na'};
+      final put = await call(
+        'PUT',
+        'token-a',
+        _payload(goal: 'lose_fat', age: 31, performance: answers),
+      );
+      expect(put.statusCode, 200);
+      expect(jsonDecode(await put.readAsString())['performance'], answers);
+      expect((await store.find(a))!.performance, answers);
+
+      await call('PUT', 'token-a', _payload(goal: 'lose_fat', age: 31));
+      final json = jsonDecode(
+        await (await call('GET', 'token-a')).readAsString(),
+      );
+      expect(json['performance'], isNull);
+    });
+
+    test('migração performance_answers é idempotente', () async {
+      final file = File(
+        '../database/migrations/202610100001_onboarding_performance.sql',
+      );
+      for (var i = 0; i < 2; i++) {
+        for (final statement in file.readAsStringSync().split(';')) {
+          if (statement.trim().isNotEmpty) await db!.execute(statement);
+        }
+      }
+      final col = await db!.execute(
+        "select data_type, is_nullable from information_schema.columns where table_name = 'onboarding_profiles' and column_name = 'performance_answers'",
+      );
+      expect(col.first[0], 'jsonb');
+      expect(col.first[1], 'YES');
     });
 
     test('falha no meio da gravação desfaz tudo (atômico)', () async {

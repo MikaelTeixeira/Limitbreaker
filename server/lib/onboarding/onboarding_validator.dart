@@ -98,6 +98,14 @@ OnboardingParse parseOnboarding(Object? body) {
         'É necessário aceitar o consentimento e informar a versão.';
   }
 
+  final rawPerformance = body['performance'];
+  final performance = rawPerformance == null
+      ? null
+      : _performance(rawPerformance);
+  if (rawPerformance != null && performance == null) {
+    errors['performance'] = 'Respostas do questionário esportivo inválidas.';
+  }
+
   if (errors.isNotEmpty) return OnboardingParse.invalid(errors);
   return OnboardingParse.ok(
     OnboardingData(
@@ -113,6 +121,7 @@ OnboardingParse parseOnboarding(Object? body) {
       family: family!,
       limitations: limitations ?? const [],
       consentVersion: version!,
+      performance: performance,
     ),
   );
 }
@@ -125,6 +134,20 @@ List<String>? _sports(Object? value) {
     result.add(item);
   }
   return result.toSet().length == 3 ? result : null;
+}
+
+Map<String, String>? _performance(Object? value) {
+  if (value is! Map || value.length > 20) return null;
+  final result = <String, String>{};
+  for (final entry in value.entries) {
+    final key = entry.key;
+    final option = entry.value;
+    if (key is! String || option is! String) return null;
+    if (option.length > 20) return null;
+    if (performanceOptions[key]?.contains(option) != true) return null;
+    result[key] = option;
+  }
+  return result;
 }
 
 List<HealthDisclosureData>? _disclosures(Object? value) {

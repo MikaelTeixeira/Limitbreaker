@@ -5,6 +5,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../core/widgets/radar_chart.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../application/initial_stage_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -14,6 +15,7 @@ class ProfileScreen extends ConsumerWidget {
     final categories = ref.watch(categoryAttributesProvider);
     final achievements = ref.watch(achievementsProvider);
     final stats = ref.watch(profileStatsProvider).value;
+    final initialStage = ref.watch(initialStageProvider).value;
     final name = ref.watch(myProfileProvider).value?['display_name'] as String?;
     return Scaffold(
       appBar: AppBar(
@@ -55,6 +57,23 @@ class ProfileScreen extends ConsumerWidget {
                 : '${stats!.totalWorkouts} TREINOS REGISTRADOS',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall,
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Semantics(
+              label: initialStage == null
+                  ? 'Nível pendente'
+                  : 'Nível inicial ${initialStage.label}',
+              child: Chip(
+                avatar: const Icon(Icons.shield_outlined, size: 18),
+                label: Text(
+                  initialStage == null
+                      ? 'Nível pendente'
+                      : 'Nível inicial: ${initialStage.label}',
+                ),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+              ),
+            ),
           ),
           const SizedBox(height: 24),
           Row(

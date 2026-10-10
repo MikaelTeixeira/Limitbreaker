@@ -32,9 +32,13 @@ class PostgresOnboardingStore implements OnboardingStore {
       );
       await tx.execute(
         Sql.named(
-          'insert into onboarding_profiles (profile_id, primary_goal) values (@id, @goal) on conflict (profile_id) do update set primary_goal = excluded.primary_goal, completed_at = now(), updated_at = now()',
+          'insert into onboarding_profiles (profile_id, primary_goal, performance_answers) values (@id, @goal, @perf:jsonb) on conflict (profile_id) do update set primary_goal = excluded.primary_goal, performance_answers = excluded.performance_answers, completed_at = now(), updated_at = now()',
         ),
-        parameters: {'id': profileId, 'goal': data.goal},
+        parameters: {
+          'id': profileId,
+          'goal': data.goal,
+          'perf': data.performance,
+        },
       );
       final assessment = await tx.execute(
         Sql.named(
@@ -115,7 +119,7 @@ class PostgresOnboardingStore implements OnboardingStore {
   Future<OnboardingData?> find(String profileId) async {
     final head = await _db.execute(
       Sql.named(
-        'select g.primary_goal as goal, p.age, p.height_cm::float8 as height, p.weight_kg::float8 as weight, a.id::text as assessment_id, a.activity_baseline, a.requires_gentle_training, a.training_profile, a.consent_version, a.consent_accepted_at from onboarding_profiles g join app_profiles p on p.id = g.profile_id join health_assessments a on a.profile_id = g.profile_id where g.profile_id = @id',
+        'select g.primary_goal as goal, g.performance_answers as performance, p.age, p.height_cm::float8 as height, p.weight_kg::float8 as weight, a.id::text as assessment_id, a.activity_baseline, a.requires_gentle_training, a.training_profile, a.consent_version, a.consent_accepted_at from onboarding_profiles g join app_profiles p on p.id = g.profile_id join health_assessments a on a.profile_id = g.profile_id where g.profile_id = @id',
       ),
       parameters: {'id': profileId},
     );
@@ -145,6 +149,7 @@ class PostgresOnboardingStore implements OnboardingStore {
       description: r['description'] as String?,
     );
     final rows = disclosures.map((r) => r.toColumnMap()).toList();
+    final perf = h['performance'];
     return OnboardingData(
       goal: h['goal'] as String,
       age: (h['age'] as num).toInt(),
@@ -173,6 +178,9 @@ class PostgresOnboardingStore implements OnboardingStore {
       ],
       consentVersion: h['consent_version'] as String,
       consentAcceptedAt: h['consent_accepted_at'] as DateTime?,
+      performance: perf is Map
+          ? {for (final e in perf.entries) e.key as String: e.value as String}
+          : null,
     );
   }
 }

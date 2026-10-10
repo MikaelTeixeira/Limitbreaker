@@ -111,4 +111,24 @@ void main() {
       {'region': 'regiao_teste', 'type': 'tipo_teste', 'intensity': 2},
     ]);
   });
+
+  test('performance vazio não gera a chave; preenchido gera', () {
+    expect(base.toJson().containsKey('performance'), isFalse);
+
+    final json = OnboardingSubmission(
+      goal: base.goal,
+      age: base.age,
+      heightCm: base.heightCm,
+      weightKg: base.weightKg,
+      sports: base.sports,
+      personal: base.personal,
+      family: base.family,
+      activityBaseline: base.activityBaseline,
+      requiresGentleTraining: base.requiresGentleTraining,
+      limitations: base.limitations,
+      consentVersion: base.consentVersion,
+      performance: const {'experience': 'lt6m', 'run_pace': 'na'},
+    ).toJson();
+    expect(json['performance'], {'experience': 'lt6m', 'run_pace': 'na'});
+  });
 }

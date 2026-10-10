@@ -10,9 +10,11 @@ import 'package:limit_breaker/app/router/app_router.dart';
 import 'package:limit_breaker/features/auth/presentation/access_screens.dart';
 import 'package:limit_breaker/features/onboarding/application/onboarding_service.dart';
 import 'package:limit_breaker/features/onboarding/application/onboarding_submission.dart';
+import 'package:limit_breaker/features/onboarding/domain/questionnaires.dart';
 import 'package:limit_breaker/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:limit_breaker/features/workouts/presentation/suggested_workout_screen.dart';
 import 'package:limit_breaker/shared/data/local_api.dart';
+import 'package:limit_breaker/shared/models/models.dart';
 
 class _FakeOnboardingService extends OnboardingService {
   _FakeOnboardingService({
@@ -106,8 +108,25 @@ Future<void> _completeOnboarding(WidgetTester tester) async {
   await _tapVisible(tester, 'TERCIÁRIO · 10%');
   await _advance(tester);
 
-  await tester.tap(find.text('Nenhuma condição relevante informada'));
-  await tester.tap(find.text('Ativa'));
+  // Saúde geral: 8 perguntas sim/não respondidas com "Não" + rotina Ativa.
+  for (final q in readinessQuestions) {
+    final row = find.ancestor(
+      of: find.text(q.text),
+      matching: find.byType(Column),
+    );
+    final no = find.descendant(of: row.first, matching: find.text('Não'));
+    await tester.ensureVisible(no.first);
+    await tester.pumpAndSettle();
+    await tester.tap(no.first);
+    await tester.pumpAndSettle();
+  }
+  await _tapVisible(tester, 'Ativa');
+  await _advance(tester);
+
+  // Questionário esportivo: escolhe a segunda opção de cada pergunta.
+  for (final q in performanceQuestions) {
+    await _tapVisible(tester, q.options[1].label);
+  }
   await _advance(tester);
 
   await tester.tap(find.text('Nenhuma condição relevante informada'));
@@ -143,6 +162,15 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(service.submissions, hasLength(1));
     expect(service.submissions.single.sports, hasLength(3));
+    expect(service.submissions.single.performance, {
+      for (final q in performanceQuestions) q.id: q.options[1].id,
+    });
+    expect(
+      service.submissions.single.personal.where(
+        (d) => d.status == DisclosureStatus.reported,
+      ),
+      isEmpty,
+    );
   });
 
   testWidgets(

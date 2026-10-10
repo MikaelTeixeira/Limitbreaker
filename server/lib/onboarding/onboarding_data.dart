@@ -18,6 +18,16 @@ const onboardingSports = {
   'martial_arts',
 };
 
+/// Questionário esportivo: pergunta → opções aceitas (espelha
+/// `performanceQuestions` em `questionnaires.dart` do app).
+const performanceOptions = <String, Set<String>>{
+  'experience': {'never', 'lt6m', '6m2y', '2y5y', 'gt5y'},
+  'frequency': {'0_1', '2', '3', '4', '5p'},
+  'bench_ratio': {'na', 'lt50', '50_75', '75_100', 'gt100'},
+  'squat_ratio': {'na', 'lt75', '75_125', '125_175', 'gt175'},
+  'run_pace': {'na', 'gt7', '6_7', '5_6', 'lt5'},
+};
+
 /// Peso do Ranking por prioridade: primária 75%, secundária 15%, terciária 10%.
 const sportWeights = [75, 15, 10];
 
@@ -78,6 +88,7 @@ class OnboardingData {
     this.limitations = const [],
     required this.consentVersion,
     this.consentAcceptedAt,
+    this.performance,
   });
 
   final String goal;
@@ -100,6 +111,9 @@ class OnboardingData {
   /// Preenchido pelo servidor ao gravar; ignorado se vier do cliente.
   final DateTime? consentAcceptedAt;
 
+  /// Respostas do questionário esportivo (pergunta → opção); nulo se não enviado.
+  final Map<String, String>? performance;
+
   String get primarySport => sports.first;
 
   Map<String, Object?> toJson() => {
@@ -121,6 +135,7 @@ class OnboardingData {
       'family': [for (final d in family) d.toJson()],
       'limitations': [for (final l in limitations) l.toJson()],
     },
+    'performance': performance,
     'consent': {
       'accepted': true,
       'version': consentVersion,

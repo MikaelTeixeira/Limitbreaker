@@ -210,6 +210,73 @@ void main() {
     },
   );
 
+  group('performance (questionário esportivo)', () {
+    Map<String, Object?> withPerf(Object? perf) => {
+      ..._payload(),
+      'performance': perf,
+    };
+
+    test('é opcional e ausente vira nulo', () {
+      final parsed = parseOnboarding(_payload());
+      expect(parsed.data!.performance, isNull);
+      expect(parsed.data!.toJson()['performance'], isNull);
+    });
+
+    test('aceita ids e opções conhecidos', () {
+      final parsed = parseOnboarding(
+        withPerf({'experience': '2y5y', 'run_pace': 'na', 'frequency': '3'}),
+      );
+      expect(parsed.data!.performance, {
+        'experience': '2y5y',
+        'run_pace': 'na',
+        'frequency': '3',
+      });
+    });
+
+    test('rejeita pergunta, opção, tipo e tamanho inválidos', () {
+      final invalid = <Object?>[
+        {'desconhecida': 'na'},
+        {'experience': 'lt50'},
+        {'experience': 3},
+        {'experience': 'x' * 100},
+        ['experience'],
+        {for (var i = 0; i < 21; i++) 'q$i': 'na'},
+      ];
+      for (final perf in invalid) {
+        final parsed = parseOnboarding(withPerf(perf));
+        expect(parsed.data, isNull, reason: '$perf');
+        expect(parsed.errors.keys, contains('performance'));
+      }
+    });
+
+    test(
+      'PUT inválido responde 422 com fields e GET devolve performance',
+      () async {
+        final bad = await call(
+          'PUT',
+          '/me/onboarding',
+          token: 'token-a',
+          body: withPerf({'experience': 'nope'}),
+        );
+        expect(bad.statusCode, 422);
+        final json = jsonDecode(await bad.readAsString());
+        expect(json['code'], 'validation_failed');
+        expect(json['fields']['performance'], isNotNull);
+
+        await call(
+          'PUT',
+          '/me/onboarding',
+          token: 'token-a',
+          body: withPerf({'experience': 'gt5y'}),
+        );
+        final get = await call('GET', '/me/onboarding', token: 'token-a');
+        expect(jsonDecode(await get.readAsString())['performance'], {
+          'experience': 'gt5y',
+        });
+      },
+    );
+  });
+
   test('sugestões vêm do perfil de treino e da modalidade principal', () async {
     await call(
       'PUT',
