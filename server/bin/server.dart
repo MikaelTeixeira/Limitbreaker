@@ -7,7 +7,10 @@ import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/auth/register_conflict.dart';
 import 'package:limit_breaker_local_api/checkpoints/checkpoint_store.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
+import 'package:limit_breaker_local_api/friends/friend_code.dart';
+import 'package:limit_breaker_local_api/friends/friend_store.dart';
 import 'package:limit_breaker_local_api/http/checkpoint_routes.dart';
+import 'package:limit_breaker_local_api/http/friend_routes.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
 import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
 import 'package:limit_breaker_local_api/http/routine_routes.dart';
@@ -41,6 +44,10 @@ Future<void> main() async {
     resolveProfile: api._profileId,
     store: PostgresCheckpointStore(db),
   );
+  final friends = FriendRoutes(
+    resolveProfile: api._profileId,
+    store: FriendStore(db),
+  );
   final workouts = WorkoutRoutes(
     resolveProfile: api._profileId,
     store: PostgresWorkoutStore(db),
@@ -70,6 +77,13 @@ Future<void> main() async {
     ..post('/checkpoints', checkpoints.create)
     ..patch('/checkpoints/<id>', checkpoints.update)
     ..delete('/checkpoints/<id>', checkpoints.delete)
+    ..get('/me/friend-code', friends.code)
+    ..get('/friends', friends.list)
+    ..delete('/friends/<profileId>', friends.remove)
+    ..get('/friends/requests', friends.listRequests)
+    ..post('/friends/requests', friends.sendRequest)
+    ..post('/friends/requests/<id>/accept', friends.accept)
+    ..post('/friends/requests/<id>/decline', friends.decline)
     ..get('/admin/exercises', api.adminExercises)
     ..get('/admin/categories', api.adminCategories)
     ..post('/admin/exercises', api.createExercise)
@@ -128,7 +142,7 @@ class _Api {
       final profile = await db.runTx((tx) async {
         final inserted = await tx.execute(
           Sql.named(
-            'insert into app_profiles (email, display_name, age, height_cm, weight_kg) values (@email, @name, @age, @height, @weight) returning id::text as id, email, display_name',
+            'insert into app_profiles (email, display_name, age, height_cm, weight_kg, friend_code) values (@email, @name, @age, @height, @weight, @friendCode) returning id::text as id, email, display_name',
           ),
           parameters: {
             'email': email,
@@ -136,6 +150,7 @@ class _Api {
             'age': age,
             'height': height,
             'weight': weight,
+            'friendCode': generateFriendCode(),
           },
         );
         final account = await tx.execute(

@@ -26,3 +26,7 @@ IDOR em `/workouts/<id>` e `/routines/<id>`: **não encontrado** (itens alheios 
 ## Antes de qualquer versão real
 
 HTTPS, rate limit de login, política de senha, CORS restrito, `allowBackup`/cleartext definidos e revisão jurídica dos textos de saúde e LGPD (plano, seção 13). Textos finais exigem profissional habilitado.
+
+## Código de amigo (Bloco F1)
+
+Cada perfil tem um `friend_code` (`LB-` + 8 caracteres sem ambíguos, ~39 bits, gerado com `Random.secure`) que serve só para receber convites de amizade; não dá acesso a dados. Para dificultar enumeração, `POST /friends/requests` limita 20 tentativas por hora por perfil (inclui as que falham; limite em memória, zera ao reiniciar), devolve a mesma resposta 404 para qualquer código inexistente e não aceita busca por e-mail ou usuário. Amigos veem apenas nome, usuário e contagens de treino; nunca e-mail, saúde ou perfil físico. O código não é segredo forte: quem o conhece pode enviar convite, mas só o destinatário aceita. Em produção, o limite deve passar para armazenamento compartilhado e o código poder ser regenerado.

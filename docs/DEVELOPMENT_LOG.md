@@ -130,3 +130,8 @@
 
 - **Bloco H** — `ce7089d`: tela `/evolution` (8 semanas, treinos e volume; `lib/features/evolution/`) e agenda editável `/schedule` (`lib/features/schedule/`) com dias da semana nas rotinas. Migration `database/migrations/202610100002_routine_weekdays.sql`; `GET /routines/today`; `PATCH` de `weekdays` com erros 422 para valores inválidos (`server/lib/http/routine_routes.dart`, `routine_store.dart`). Testes de app e servidor incluídos no commit; este registro não executou QA novo.
 - **Pendente:** aplicar as migrations `202610100001` e `202610100002` em outros ambientes.
+
+## 2026-10-10 — Bloco G: Conquistas oficiais e checkpoints pessoais
+
+- **Bloco G** — `4471cbe`: conquistas oficiais derivadas dos treinos (catálogo de 10 itens com pontos em `lib/features/achievements/domain/official_achievements.dart`); tela com pontos reais e progresso; checkpoints pessoais com migration `database/migrations/202610100003_checkpoints.sql` e `GET/POST/PATCH/DELETE /checkpoints` (limite de 50 por perfil; erros 422/409/404/401; `server/lib/http/checkpoint_routes.dart`). Testes de app e servidor incluídos no commit; este registro não executou QA novo.
+- **Pendente:** os pontos oficiais **ainda não alimentam o cálculo do Ranking** (decisão de produto); `LocalApi.updateCheckpoint` não consegue limpar a unidade (`lib/shared/data/local_api.dart:237`); aplicar a migration `202610100003` em outros ambientes.

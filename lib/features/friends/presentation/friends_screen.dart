@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
-import '../../../shared/models/models.dart';
-import '../../../shared/repositories/repositories.dart';
+import '../application/friends_providers.dart';
+import '../domain/friends_domain.dart';
+import 'friends_widgets.dart';
 
 class FriendsScreen extends ConsumerWidget {
   const FriendsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final friends = ref.watch(friendsProvider);
-    final requests = ref.watch(friendRequestsProvider);
-
+    final data = ref.watch(friendsDataProvider);
+    final invites = ref.watch(friendInvitesProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(
         title: const Text('AMIGOS'),
         actions: [
           IconButton(
             tooltip: 'Adicionar amigo',
-            onPressed: () => _showAddFriend(context, ref),
+            onPressed: () => showAddFriendSheet(context),
             icon: const Icon(Icons.person_add_alt),
           ),
         ],
@@ -29,46 +28,39 @@ class FriendsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          ..._buildRequests(context, ref, requests),
-          const SectionHeading('Seu círculo', eyebrow: 'Dados simulados'),
+          if (invites.isNotEmpty) ...[
+            const SectionHeading('Convites', eyebrow: 'Aguardando resposta'),
+            const SizedBox(height: 12),
+            for (final invite in invites) InviteTile(invite: invite),
+            const SizedBox(height: 24),
+          ],
+          const SectionHeading(
+            'Seu círculo',
+            eyebrow: 'Atividade nos últimos 30 dias · ranking provisório',
+          ),
           const SizedBox(height: 12),
-          ...friends.when(
-            loading: () => [
-              const Card(child: ListTile(title: Text('Carregando amigos...'))),
-            ],
-            error: (_, _) => [
-              const Card(
-                child: ListTile(
-                  title: Text('Não foi possível carregar os amigos.'),
-                ),
-              ),
-            ],
-            data: (items) => items
-                .map(
-                  (friend) => Card(
+          data.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => RetryCard(
+              message: 'Não foi possível carregar os amigos.',
+              onRetry: () => ref.invalidate(friendsDataProvider),
+            ),
+            data: (value) => value.friends.isEmpty
+                ? Card(
                     child: ListTile(
-                      minTileHeight: 76,
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.graphite,
-                        child: Text(friend.displayName.substring(0, 1)),
+                      leading: const Icon(Icons.group_outlined),
+                      title: const Text('Nenhum amigo ainda'),
+                      subtitle: const Text(
+                        'Compartilhe seu código ou cole o de um amigo.',
                       ),
-                      title: Text(
-                        friend.displayName,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(friend.recentActivity),
-                      trailing: Text(friend.rankingLabel),
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Chat demonstrativo — infraestrutura real está fora da Fase 3.',
-                          ),
-                        ),
-                      ),
+                      onTap: () => showAddFriendSheet(context),
                     ),
+                  )
+                : Column(
+                    children: [
+                      for (final item in value.ranking) _FriendCard(item: item),
+                    ],
                   ),
-                )
-                .toList(),
           ),
           const SizedBox(height: 24),
           Card(
@@ -85,7 +77,10 @@ class FriendsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () => _showAddFriend(context, ref),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => showAddFriendSheet(context),
                     child: const Text('ADICIONAR AMIGO →'),
                   ),
                 ],
@@ -96,199 +91,77 @@ class FriendsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  List<Widget> _buildRequests(
-    BuildContext context,
-    WidgetRef ref,
-    AsyncValue<List<FriendRequest>> requests,
-  ) {
-    return requests.when(
-      loading: () => const [SizedBox.shrink()],
-      error: (_, _) => const [SizedBox.shrink()],
-      data: (items) {
-        final received = items
-            .where(
-              (request) =>
-                  request.status == FriendRequestStatus.pending &&
-                  request.direction == FriendRequestDirection.received,
-            )
-            .toList();
-        final sent = items
-            .where(
-              (request) =>
-                  request.status == FriendRequestStatus.pending &&
-                  request.direction == FriendRequestDirection.sent,
-            )
-            .toList();
-        if (received.isEmpty && sent.isEmpty) return const [SizedBox.shrink()];
+/// Texto de atividade de uma pessoa do ranking de amigos.
+String friendActivityLabel(FriendEntry e) =>
+    '${e.workoutsLast30Days} treino${e.workoutsLast30Days == 1 ? '' : 's'} · sequência ${e.streakDays}';
 
-        return [
-          const SectionHeading('Convites', eyebrow: 'Aguardando resposta'),
-          const SizedBox(height: 12),
-          ...received.map(
-            (request) => Card(
-              child: ListTile(
-                leading: CircleAvatar(child: Text(request.displayName[0])),
-                title: Text(request.displayName),
-                subtitle: const Text('Quer entrar no seu círculo'),
-                trailing: Wrap(
-                  spacing: 2,
-                  children: [
-                    IconButton(
-                      tooltip: 'Recusar convite',
-                      onPressed: () => _respond(
-                        context,
-                        ref,
-                        request,
-                        FriendRequestStatus.declined,
-                      ),
-                      icon: const Icon(Icons.close),
-                    ),
-                    IconButton.filled(
-                      tooltip: 'Aceitar convite',
-                      onPressed: () => _respond(
-                        context,
-                        ref,
-                        request,
-                        FriendRequestStatus.accepted,
-                      ),
-                      icon: const Icon(Icons.check),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          ...sent.map(
-            (request) => Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.schedule)),
-                title: const Text('Convite enviado'),
-                subtitle: Text(
-                  'Código ${request.fromUserId} aguardando aceite',
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-        ];
-      },
-    );
-  }
+class _FriendCard extends ConsumerWidget {
+  const _FriendCard({required this.item});
+  final RankedFriend item;
 
-  Future<void> _respond(
-    BuildContext context,
-    WidgetRef ref,
-    FriendRequest request,
-    FriendRequestStatus status,
-  ) async {
-    await ref.read(appRepositoryProvider).respondToRequest(request.id, status);
-    ref.invalidate(friendRequestsProvider);
-    if (status == FriendRequestStatus.accepted) {
-      ref.invalidate(friendsProvider);
-    }
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          status == FriendRequestStatus.accepted
-              ? '${request.displayName} entrou no seu círculo.'
-              : 'Convite de ${request.displayName} recusado.',
-        ),
-      ),
-    );
-  }
-
-  void _showAddFriend(BuildContext context, WidgetRef ref) {
-    final controller = TextEditingController();
-    showModalBottomSheet<void>(
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final name = item.entry.displayName;
+    final ok = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.carbon,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+      builder: (context) => AlertDialog(
+        title: const Text('Remover amigo?'),
+        content: Text('$name sai do seu círculo.'),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeading('Adicionar amigo', eyebrow: 'Convite local'),
-              const SizedBox(height: 18),
-              Center(
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  color: AppColors.bone,
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.qr_code_2,
-                    color: AppColors.voidBlack,
-                    size: 128,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SelectableText(
-                    'LB-VICTOR-2048',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Copiar código',
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        const ClipboardData(text: 'LB-VICTOR-2048'),
-                      );
-                      if (!sheetContext.mounted) return;
-                      ScaffoldMessenger.of(sheetContext).showSnackBar(
-                        const SnackBar(content: Text('Código copiado.')),
-                      );
-                    },
-                    icon: const Icon(Icons.copy),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              TextField(
-                controller: controller,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(hintText: 'Colar código'),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () async {
-                  try {
-                    await ref
-                        .read(appRepositoryProvider)
-                        .sendRequest(controller.text);
-                    ref.invalidate(friendRequestsProvider);
-                    if (!sheetContext.mounted) return;
-                    Navigator.pop(sheetContext);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Convite enviado.')),
-                    );
-                  } on ArgumentError {
-                    ScaffoldMessenger.of(sheetContext).showSnackBar(
-                      const SnackBar(content: Text('Informe um código.')),
-                    );
-                  }
-                },
-                child: const Text('ENVIAR CONVITE'),
-              ),
-            ],
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remover'),
           ),
-        ),
+        ],
       ),
-    ).whenComplete(controller.dispose);
+    );
+    if (ok != true) return;
+    final error = await ref
+        .read(friendsActionsProvider)
+        .remove(item.entry.profileId);
+    if (context.mounted) showSnack(context, error ?? '$name foi removido.');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final e = item.entry;
+    final name = e.displayName.isEmpty ? e.username : e.displayName;
+    return Card(
+      color: item.isMe ? AppColors.graphite : null,
+      shape: item.isMe
+          ? RoundedRectangleBorder(
+              side: const BorderSide(color: AppColors.frost),
+              borderRadius: BorderRadius.circular(12),
+            )
+          : null,
+      child: ListTile(
+        minTileHeight: 72,
+        leading: CircleAvatar(
+          backgroundColor: item.isMe ? AppColors.frost : AppColors.graphite,
+          foregroundColor: item.isMe ? AppColors.voidBlack : null,
+          child: Text('${item.position}'),
+        ),
+        title: Text(
+          item.isMe ? '$name (você)' : name,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(friendActivityLabel(e)),
+        trailing: item.isMe
+            ? null
+            : IconButton(
+                tooltip: 'Remover $name',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => _remove(context, ref),
+                icon: const Icon(Icons.person_remove_outlined),
+              ),
+      ),
+    );
   }
 }

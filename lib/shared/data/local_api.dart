@@ -207,6 +207,33 @@ class LocalApi {
   Future<Map<String, dynamic>> renameRoutine(String id, String name) =>
       _authorizedJson('PATCH', '/routines/$id', {'name': name});
 
+  /// Código de amigo do usuário (`LB-XXXXXXXX`).
+  Future<String> friendCode() async =>
+      (await _authenticatedGet('/me/friend-code'))['code'] as String;
+
+  Future<void> sendFriendRequest(String code) async =>
+      _authorizedJson('POST', '/friends/requests', {'code': code});
+
+  /// Convites pendentes (`direction` = received | sent).
+  Future<List<Map<String, dynamic>>> listFriendRequests() async {
+    final body = await _authenticatedGet('/friends/requests');
+    return (body['items'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  Future<void> acceptFriendRequest(String id) async =>
+      _authorizedJson('POST', '/friends/requests/$id/accept', const {});
+
+  Future<void> declineFriendRequest(String id) async =>
+      _authorizedJson('POST', '/friends/requests/$id/decline', const {});
+
+  /// Resposta bruta de `GET /friends`: `{items: [...], me: {...}}`.
+  Future<Map<String, dynamic>> listFriends() => _authenticatedGet('/friends');
+
+  Future<void> removeFriend(String profileId) async =>
+      _authorizedJson('DELETE', '/friends/$profileId', const {});
+
   Future<List<Map<String, dynamic>>> listCheckpoints() async {
     final body = await _authenticatedGet('/checkpoints');
     return (body['items'] as List)

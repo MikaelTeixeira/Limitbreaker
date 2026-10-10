@@ -5,6 +5,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../features/ranking/domain/ranking_calculator.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../../friends/application/friends_providers.dart';
 
 class RankingScreen extends ConsumerStatefulWidget {
   const RankingScreen({super.key});
@@ -19,6 +20,7 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
   @override
   Widget build(BuildContext context) {
     final ranking = ref.watch(rankingProvider);
+    final friendsData = ref.watch(friendsDataProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('RANKING')),
       body: ranking.when(
@@ -43,15 +45,19 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
             ),
             const SizedBox(height: 26),
             Text(
-              friends ? '—' : '#1',
+              friends ? _myPosition(friendsData) : '#1',
               style: Theme.of(context).textTheme.displayLarge,
             ),
             Text(
-              friends ? 'SEM AMIGOS ADICIONADOS' : 'POSIÇÃO GLOBAL INICIAL',
+              friends ? _friendsCaption(friendsData) : 'POSIÇÃO GLOBAL INICIAL',
               style: Theme.of(context).textTheme.labelSmall,
             ),
             const SizedBox(height: 20),
-            _RankingSummary(result: result, friends: friends),
+            _RankingSummary(
+              result: result,
+              friends: friends,
+              friendsData: friendsData,
+            ),
             if (!friends) ...[
               const SizedBox(height: 20),
               _CurrentStage(result: result),
@@ -81,12 +87,60 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
             const SectionHeading('Classificação', eyebrow: 'Dados reais'),
             const SizedBox(height: 12),
             if (friends)
-              const Card(
-                child: ListTile(
-                  leading: Icon(Icons.group_outlined),
-                  title: Text('Nenhum amigo adicionado'),
-                  subtitle: Text('Envie um convite para comparar posições.'),
-                ),
+              ...friendsData.when(
+                loading: () => const [
+                  Center(child: CircularProgressIndicator()),
+                ],
+                error: (_, _) => [
+                  Card(
+                    child: ListTile(
+                      title: const Text('Não foi possível carregar os amigos.'),
+                      trailing: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () => ref.invalidate(friendsDataProvider),
+                        child: const Text('Tentar novamente'),
+                      ),
+                    ),
+                  ),
+                ],
+                data: (value) => value.friends.isEmpty
+                    ? const [
+                        Card(
+                          child: ListTile(
+                            leading: Icon(Icons.group_outlined),
+                            title: Text('Nenhum amigo adicionado'),
+                            subtitle: Text(
+                              'Envie um convite para comparar posições.',
+                            ),
+                          ),
+                        ),
+                      ]
+                    : [
+                        for (final item in value.ranking)
+                          Card(
+                            color: item.isMe ? AppColors.graphite : null,
+                            child: ListTile(
+                              minTileHeight: 56,
+                              leading: Text('${item.position}'.padLeft(2, '0')),
+                              title: Text(
+                                item.isMe ? 'Você' : item.entry.displayName,
+                                style: TextStyle(
+                                  fontWeight: item.isMe
+                                      ? FontWeight.w900
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Sequência ${item.entry.streakDays}',
+                              ),
+                              trailing: Text(
+                                '${item.entry.workoutsLast30Days} em 30 dias',
+                              ),
+                            ),
+                          ),
+                      ],
               )
             else
               const Card(
@@ -104,8 +158,27 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
   }
 }
 
+String _myPosition(AsyncValue<FriendsData> data) {
+  final value = data.value;
+  if (value == null || value.friends.isEmpty) return '—';
+  return '#${value.ranking.firstWhere((r) => r.isMe).position}';
+}
+
+String _friendsCaption(AsyncValue<FriendsData> data) {
+  final value = data.value;
+  if (value == null) return 'AMIGOS';
+  return value.friends.isEmpty
+      ? 'SEM AMIGOS ADICIONADOS'
+      : 'POSIÇÃO ENTRE ${value.friends.length + 1} PESSOAS';
+}
+
 class _RankingSummary extends StatelessWidget {
-  const _RankingSummary({required this.result, required this.friends});
+  const _RankingSummary({
+    required this.result,
+    required this.friends,
+    required this.friendsData,
+  });
+  final AsyncValue<FriendsData> friendsData;
 
   final RankingCalculationResult result;
   final bool friends;
@@ -122,7 +195,9 @@ class _RankingSummary extends StatelessWidget {
               children: [
                 Text(
                   friends
-                      ? 'CONVIDE PARA COMPARAR'
+                      ? (friendsData.value?.friends.isEmpty ?? true
+                            ? 'CONVIDE PARA COMPARAR'
+                            : 'ATIVIDADE DOS ÚLTIMOS 30 DIAS')
                       : result.status == RankingCalculationStatus.unavailable
                       ? 'SEM PONTUAÇÃO AINDA'
                       : 'RANKING PROVISÓRIO',
@@ -131,7 +206,9 @@ class _RankingSummary extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   friends
-                      ? 'O ranking entre amigos aparece após o primeiro convite aceito.'
+                      ? (friendsData.value?.friends.isEmpty ?? true
+                            ? 'O ranking entre amigos aparece após o primeiro convite aceito.'
+                            : 'Ranking provisório por treinos e sequência.')
                       : result.totalScore == null
                       ? 'Registre atividades em três modalidades para calcular sua pontuação.'
                       : '${result.totalScore!.toStringAsFixed(1)} pontos normalizados',

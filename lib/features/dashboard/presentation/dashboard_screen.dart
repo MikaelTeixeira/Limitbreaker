@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/repositories/repositories.dart';
+import '../../friends/application/friends_providers.dart';
+import '../../friends/presentation/friends_widgets.dart';
 import '../../schedule/application/schedule_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -14,6 +16,7 @@ class DashboardScreen extends ConsumerWidget {
     final workout = ref.watch(todayWorkoutProvider);
     final ranking = ref.watch(rankingProvider);
     final scheduled = ref.watch(todayRoutinesProvider);
+    final invitesCount = ref.watch(receivedInvitesCountProvider);
     return CustomScrollView(
       slivers: [
         SliverAppBar(
@@ -21,10 +24,22 @@ class DashboardScreen extends ConsumerWidget {
           backgroundColor: AppColors.voidBlack,
           title: const BrandMark(compact: true),
           actions: [
-            IconButton(
-              tooltip: 'Notificações',
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_none),
+            Semantics(
+              label: invitesCount == 0
+                  ? 'Notificações'
+                  : 'Notificações, $invitesCount convite${invitesCount == 1 ? '' : 's'} pendente${invitesCount == 1 ? '' : 's'}',
+              button: true,
+              excludeSemantics: true,
+              child: IconButton(
+                tooltip: 'Notificações',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => showInvitesSheet(context),
+                icon: Badge(
+                  isLabelVisible: invitesCount > 0,
+                  label: Text('$invitesCount'),
+                  child: const Icon(Icons.notifications_none),
+                ),
+              ),
             ),
           ],
         ),

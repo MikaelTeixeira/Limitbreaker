@@ -17,10 +17,10 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 | 8 | Lista de amigos, posições, chats individuais e grupos | ❌ | Dados **simulados**; chat é aviso "demonstrativo"; sem grupos |
 | 8 | Adicionar amigo: QR + código copiável + "Colar código" | 🟡 | Sheet existe com campo "Colar código" e botão copiar; **QR é ícone fixo e o código é fixo de demonstração** |
 | 8 | Convite chega à outra conta e, ao aceitar, vira amizade | ❌ | Convites só locais; sem entrega entre contas/notificação |
-| 9 | Conquistas padronizadas e pessoais; só as oficiais pontuam | 🟡 | Separação existe na UI; **criar checkpoint não funciona** e não há motor de conquistas |
+| 9 | Conquistas padronizadas e pessoais; só as oficiais pontuam | 🟡 | Conquistas oficiais derivadas dos treinos (10 itens, pontos reais) e checkpoints pessoais via API (bloco G, `4471cbe`); **pendente:** pontos oficiais ainda não alimentam o Ranking (decisão de produto), `updateCheckpoint` não limpa a unidade e migration `202610100003` em outros ambientes. |
 | 10 | Perfil: dois gráficos poligonais (músculos e categorias) | ✅ | Gráficos calculados dos treinos reais (`profile_stats.dart`, bloco D, `3d5f81c`) |
 | 10 | Questionários de múltipla escolha geram gráficos e nível | ✅ | Nível inicial (Ferro 1 a Diamante 3) calculado das respostas e exibido no Perfil (bloco E, `5178913`); regras e textos **propostos**, sem validação clínica |
-| 10 | Perfil: estatísticas reais | 🟡 | Sequência e total de treinos reais (bloco D); conquistas ainda sem motor (bloco G) |
+| 10 | Perfil: estatísticas reais | 🟡 | Sequência e total de treinos reais (bloco D); conquistas oficiais derivadas dos treinos (bloco G) |
 | — | Notificações (convites) | ❌ | Sino do Dashboard sem ação |
 
 ## Correções aplicadas nesta data
@@ -33,5 +33,5 @@ Fonte: `Limit Breaker info/Telas e explicações.pdf` e `LIMIT BREAKER - Documen
 - ✅ **D (implementado, `3d5f81c`) — Dados do Perfil/Atributos:** calcular gráficos de músculos e categorias a partir de treinos/atividades; estatísticas reais do Perfil; nome real.
 - ✅ **E (implementado, `5178913`) — Questionários → nível** (ADR-017); pendente validação clínica e migration em outros ambientes.
 - **F — Social real:** código/QR de usuário, convites entre contas, notificações, amizade, chat individual e grupos (backend + migrações).
-- **G — Conquistas e checkpoints:** motor de conquistas oficiais, CRUD de checkpoints pessoais.
+- ✅ **G (implementado, `4471cbe`) — Conquistas e checkpoints:** motor de conquistas oficiais, CRUD de checkpoints pessoais.
 - ✅ **H (implementado, `ce7089d`) — Dashboard:** card/tela de Histórico de evolução e agenda editável.
