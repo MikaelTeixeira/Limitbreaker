@@ -161,3 +161,21 @@
 - **Não executado:** teste no Chrome real. A extensão claude-in-chrome não estava disponível e o portal do Maestri não digita em campos Flutter web. `flutter test --platform chrome` travou por ambiente (sem saída em 10 min; sem resultado, não é falha de teste).
 - **Totais:** `flutter analyze` limpo; 288 testes Flutter (4 ao vivo pulados sem `LIMITBREAKER_LIVE_API=1`); 114 testes do servidor.
 - **Usuários de teste deixados no banco local** (não há rota para excluir contas): `teste_a_`, `teste_b_` e `teste_c_` com sufixos `1791658667060` e `1791658678202`; e `teste_android_659577`.
+
+## 2026-10-10 — Exclusão de contas e controle de migrations
+
+- **Implementado no commit `2bddcfa`:** `DELETE /me` com confirmação por senha e `DELETE /admin/users/<id>` para administradores; exclusão transacional dos dados da conta em `server/lib/accounts/account_store.dart`, rotas em `server/lib/http/account_routes.dart` e ações de UI no Perfil e painel administrativo. A migration `database/migrations/202610100006_account_deletion.sql` cria `account_deletions` com apenas data e motivo (`self`/`admin`), sem dados pessoais ou identificador da conta. Testes de exclusão foram incluídos no commit; este registro não executa QA novo.
+- **Implementado no commit `2bddcfa`:** `schema_migrations` passa a controlar versão e checksum do arquivo SQL; `server/bin/migrate.dart` oferece `status`, `up` e `verify` por meio de `server/lib/database/migration_runner.dart`. Testes do runner foram incluídos no commit.
+- **Operação local informada, fora do commit:** removidas sete contas de teste citadas na entrada de validação QA acima (seis `teste_a_`/`teste_b_`/`teste_c_` dos dois sufixos e `teste_android_659577`). O banco local não foi reconsultado nesta atualização documental.
+- **Pendente de decisão do usuário:** nove contas `teste_` com sufixos `1791660073060`, `1791660127426` e `1791660180142`, mais `testemaestro`, `zz_probe1`, `zz_probe3`, `zz_probe5` e `qa_1791572099671`. Backups e logs do PostgreSQL fora do banco ativo não foram tratados. Aplicação da migration `202610100006` em outros ambientes também não foi verificada.
+- **Proposto/provisório:** ADR-019 registra a fórmula de Ranking oficial calculado no servidor, incluindo bônus de pontos das conquistas oficiais; não equivale à implementação concluída.
+
+## 2026-10-10 — Regra de carga total
+
+- **Regra decidida pelo usuário; implementação EM ANDAMENTO:** `loadKg` é sempre a carga total movimentada (ambos os lados + barra quando houver; 30 + 30 + 20 = 80 kg) em registro, edição, rotinas, histórico, volume (`repetições × carga`), conquistas e ranking; texto/rótulo de ajuda só será marcado implementado após conclusão pelo Baki (`docs/domain-rules.md`).
+
+## 2026-10-10 — Login com Google e Termos 0.3
+
+- **Decisão do usuário:** login com Google entrou no escopo; ADR-013 revisada. O servidor já contém `POST /auth/google`, validação do ID token com chaves públicas do Google, vínculo/criação de conta e sessão local, sem segredo de cliente (`server/lib/http/google_auth_routes.dart`, `server/lib/auth/google_token_verifier.dart`, `server/lib/auth/google_account_store.dart`). O cliente Flutter está em andamento com Baki; não foi marcado como implementado.
+- **Documentação:** backlog atualizado; Termos 0.3 sincronizados em `docs/legal/TERMOS_DE_USO.md` e `assets/legal/termos_de_uso.md`, com dados do Google e regra de senha local. **Pendente para Baki:** atualizar `termsVersion` de `0.2` para `0.3` em `lib/features/legal/presentation/terms_screen.dart`, pois essa constante registra a versão aceita no onboarding.
+- **Pendente para publicação:** tela de consentimento fora do modo Teste, SHA-1 de release e política de privacidade pública. Os escopos `openid`, `email` e `profile` não exigem verificação de escopos sensíveis; Supabase e sincronização remota seguem adiados. Esta entrada documenta o estado do código; não executou teste novo do fluxo Google.

@@ -31,6 +31,7 @@
 
 ## Treinos e atividades
 
+- **Regra de domínio decidida pelo usuário — carga total:** todo `loadKg` registrado representa a **carga total movimentada**, somando os dois lados e a barra quando houver; nunca a carga unilateral. Exemplo: 30 kg de cada lado + barra de 20 kg = `loadKg` de 80 kg. A convenção vale para registro, edição, rotinas, histórico, cálculo de volume (`repetições × loadKg`), conquistas e ranking. **Estado da implementação e do texto/rótulo de ajuda: EM ANDAMENTO**; marcar o texto/rótulo como implementado somente após o Baki concluir e verificar a alteração.
 - Textos que se dirigem à pessoa devem usar seu primeiro nome; termos genéricos como “Atleta” e “Usuário” não são usados como forma de tratamento.
 - Uma sessão é iniciada a partir de uma rotina e permanece local, em memória, nesta etapa.
 - A conclusão registra séries, repetições, carga, duração e observação opcional.

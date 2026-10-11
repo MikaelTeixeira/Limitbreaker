@@ -38,3 +38,13 @@ Conversas diretas só existem entre amigos e grupos só reúnem amigos do criado
 ## Exclusão de conta (LGPD)
 
 Implementada em `DELETE /me` e `DELETE /admin/users/<id>` (contrato em `docs/LOCAL_DATABASE.md`). `DELETE /me` exige a senha (BCrypt), limita a 5 tentativas por hora por conta e nunca apaga o último administrador ativo; a rota administrativa só alcança contas standard. A exclusão roda em uma transação e remove dados de saúde, treinos, social e credenciais; a auditoria `account_deletions` guarda só data e motivo, sem identificador de conta. Backups e logs do PostgreSQL fora do banco ativo não são tratados aqui (pendente para produção). O limite de tentativas é em memória, o que não vale para várias instâncias.
+
+## Disponibilidade de cadastro
+
+Trade-off aceito: `GET /auth/availability` permite consultar em tempo real se um e-mail ou usuário existe. A resposta revela somente `available`, sem dados de conta. A rota limita a 60 consultas por minuto por IP, conta também entradas inválidas e não registra a URL da consulta no log da API, para evitar guardar e-mails ali. O limite em memória zera ao reiniciar e não coordena várias instâncias; em produção, requer armazenamento compartilhado e revisão do risco de enumeração. A consulta não reserva o identificador: o cadastro final mantém o 409 em caso de corrida.
+
+## Login Google — decisão técnica e ameaças
+
+Decisão de dependência: `server/` usa `dart_jsonwebtoken` para verificar RS256 localmente com o JWKS público de `https://www.googleapis.com/oauth2/v3/certs`. O cache respeita `Cache-Control: max-age` e um `kid` desconhecido força atualização. Falha ao obter chaves responde 503; não há fallback para `tokeninfo` nem dependência de rede em cada login. O servidor valida assinatura, emissor, audience/`azp`, expiração (60 s de tolerância), `email_verified` e `sub`. A decisão atual inclui OAuth Google na API local; o adiamento de Supabase da ADR-013 permanece.
+
+Um ID token interceptado pode ser reutilizado até expirar; a API não registra tokens e só emite sua própria sessão após validação. Para excluir conta sem senha, exige token recente (até dez minutos) do mesmo `google_sub`, reduzindo replay de token antigo. Audience Web e Android são permitidos explicitamente para evitar confusão entre clientes; outros IDs são rejeitados. Vincular por e-mail verificado simplifica a migração de conta local, mas transfere acesso à conta para quem controla esse e-mail no Google; um perfil já vinculado a outro `google_sub` não é substituído. IDs de cliente são públicos. O fluxo ID token não precisa do client secret Web, que não é pedido nem armazenado. O rate limit por IP é em memória e precisa ser compartilhado entre instâncias antes de produção.
