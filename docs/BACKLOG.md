@@ -8,6 +8,7 @@
 - **Implementado — blocos D–H (2026-10-10):** Perfil real e questionários → nível (D–E); conquistas oficiais e checkpoints (G); histórico de evolução e agenda editável (H); social real — amigos, convites, ranking provisório de amigos e chat individual/em grupo (F1–F2). Ver seções abaixo e `docs/qa/auditoria-pdf-telas.md`.
 - **Implementado — exclusão de contas e migrations (`2bddcfa`):** exclusão da própria conta com senha e de conta padrão pelo administrador, telas no Perfil e painel admin, auditoria sem dados pessoais e controle de migrations com checksum e comandos `status/up/verify`. No banco local, a limpeza de sete contas de teste foi informada separadamente do commit.
 - **Google login — servidor implementado, cliente em andamento (2026-10-10):** a API valida o ID token do Google e emite sessão local; o fluxo Flutter aguarda conclusão e teste.
+- **Implementado em código — correções de UX/design (2026-10-10):** Dashboard com estatísticas derivadas dos treinos e saudação por horário; tema com pares de contraste calculados, controles de 48–54 dp, `StateCard`; splash com ação semântica e retomada de sessão; nomenclatura das telas, login com Enter/erro persistente, fontes locais ampliadas e ícones no lugar de “IMAGEM PENDENTE”. Detalhes e limites em `docs/qa/avaliacao-2a-avaliacao.md` (reavaliação do time).
 - **Pendente:** teste no Chrome real; revisão de segurança e privacidade; push/websocket/anexos/moderação no chat; leitura de QR; ranking oficial (global e entre amigos) e integração dos pontos de conquistas; validação clínica e jurídica; migrations `202610100001`–`06` em outros ambientes (detalhes em "Pendente").
 - **Adiado por decisão:** modo offline com Drift e integração Supabase (ADRs 012–013).
 
@@ -49,6 +50,12 @@
 - O servidor implementa `POST /auth/google` com validação do ID token por chaves públicas do Google, vínculo ou criação da conta e emissão de sessão local (`server/lib/http/google_auth_routes.dart`, `server/lib/auth/google_token_verifier.dart`, `server/lib/auth/google_account_store.dart`). Não usa segredo de cliente. A migration `202610100007_google_login.sql` prepara o vínculo da identidade Google; sua aplicação em outros ambientes ainda precisa ser verificada.
 - A interface e a integração Flutter estão em andamento com Baki. Marcar o cliente como implementado somente após sua conclusão e verificação.
 
+## Correções de UX/design — implementado no código, QA complementar pendente
+
+- Dashboard (`dashboard_screen.dart`): sequência e total vêm de `profileStatsProvider`, evolução semanal de `weeklyEvolutionProvider` e saudação de `DateTime.now()`; o estado de primeiro treino depende do histórico. `profileStatsProvider` ainda retorna estatísticas vazias quando a API falha, portanto erro de carregamento pode aparecer como zero.
+- Tema e componentes (`app_theme.dart`, `state_card.dart`, `docs/design/design-system.md`): pares documentados de contorno/indicador superam 3:1 e texto sobre dourado supera 4,5:1 no cálculo de contraste; controles temáticos têm mínimo de 48 × 48 ou 54 dp, acima da meta de 44 px lógicos. `StateCard` com anúncio semântico e retry é usado em Dashboard, Ranking e Treinos. Verificação de todos os estados e alvos renderizados permanece com QA.
+- Fluxos e linguagem: splash com `Semantics`/`InkWell` resolve destino pela sessão; login com `onSubmitted`, autofill e erro persistente; rótulos **MEU RANKING**, **PERFIL E ATRIBUTOS**, **EVOLUÇÃO DOS TREINOS**, **ATIVIDADES LOCAIS** e **INICIAR TREINO LIVRE**; fontes locais pequenas ampliadas e “IMAGEM PENDENTE” substituído por ícones com descrição semântica (`entry_screens.dart`, `access_screens.dart`, `ranking_screen.dart`, `dashboard_screen.dart`, `radar_chart.dart`, `exercises_screen.dart`, `workout_registration_screen.dart`).
+
 ## Pendente
 
 - Teste manual no Chrome real ainda não executado; build APK debug e fluxo de cadastro no emulador foram validados em 2026-10-10 (`docs/DEVELOPMENT_LOG.md`).
@@ -56,13 +63,14 @@
 - Leitura do QR pela câmera (hoje o QR só é gerado) e ranking **oficial** entre amigos.
 - **Pontos das conquistas oficiais ainda não alimentam o cálculo do Ranking.** Fórmula com bônus de conquistas **proposta/provisória** na ADR-019; integração e validação pendentes.
 - Lacuna do cliente: `LocalApi.updateCheckpoint` não consegue limpar a unidade (`lib/shared/data/local_api.dart:237`).
-- Ranking **global** ainda sem posição real (a aba GLOBAL exibe `#1` fixo em `ranking_screen.dart`) e ranking oficial entre amigos.
+- Ranking **global** ainda sem posição real; a aba foi renomeada para **MEU RANKING** em `ranking_screen.dart`. Ranking oficial entre amigos segue pendente.
 - Definir normalização oficial do Ranking por modalidade (o tratamento de menos de três categorias foi decidido: renormalizar, ADR-017).
 - Textos dos questionários e conteúdo de níveis: **aprovados pelo usuário em 2026-10-10** (ADR-017), sem validação clínica nem revisão jurídica. Conteúdo final do Ranking por modalidade segue pendente.
 - **Aplicar as migrations** `202610100001`–`202610100006` em outros ambientes; usar `server/bin/migrate.dart status/up/verify` e verificar cada destino.
 - Contas de teste restantes no banco local aguardam decisão do usuário: nove `teste_` com sufixos `1791660073060`, `1791660127426` e `1791660180142`, além de `testemaestro`, `zz_probe1`, `zz_probe3`, `zz_probe5` e `qa_1791572099671`. Backups e logs do PostgreSQL fora do banco ativo não foram tratados pela exclusão.
 - Produzir imagens reais de execução e completar edição de perfil/atividades conforme necessidade do produto.
 - **Google login:** concluir e testar o cliente Flutter; publicar a tela de consentimento (sair do modo Teste), cadastrar o SHA-1 de release e disponibilizar uma política de privacidade pública no consentimento. Os escopos `openid`, `email` e `profile` não exigem verificação de escopos sensíveis; escopos sensíveis ou restritos futuros exigiriam verificação do Google.
+- **UX/QA:** `/workouts/:planId` foi preservada porque Dashboard e Treinos ainda a abrem; `/activities` continua em memória e avisa sobre perda ao reiniciar. Think Aloud com 2–3 usuários reais é responsabilidade da equipe, ainda não executado. Hanayama está cobrindo foco/ordem de teclado, alvos renderizados e testes de texto a 200%; não declarar esses cenários validados até haver resultado.
 - Conformidade com o PDF de telas: ver `docs/qa/auditoria-pdf-telas.md` (blocos D–H implementados; pendências por linha).
 - Revisão jurídica dos Termos 0.3 (`docs/legal/TERMOS_DE_USO.md`): resumo aprovado pelo usuário em 2026-10-10 para apresentação da faculdade; controlador, DPO, foro e retenção ficam deliberadamente sem preenchimento (decisão do usuário). Ajustar `termsVersion` no cliente para registrar o aceite da versão 0.3.
 

@@ -423,30 +423,43 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                           const SizedBox(height: 10),
                         ],
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: _age,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Idade',
-                                ),
-                                validator: _positive,
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final ageField = TextFormField(
+                              controller: _age,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Idade',
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _height,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Altura (cm)',
-                                ),
-                                validator: _positive,
+                              validator: _positive,
+                            );
+                            final heightField = TextFormField(
+                              controller: _height,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Altura (cm)',
                               ),
-                            ),
-                          ],
+                              validator: _positive,
+                            );
+                            if (MediaQuery.textScalerOf(context).scale(16) >
+                                    24 ||
+                                constraints.maxWidth < 300) {
+                              return Column(
+                                children: [
+                                  ageField,
+                                  const SizedBox(height: 10),
+                                  heightField,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: ageField),
+                                const SizedBox(width: 10),
+                                Expanded(child: heightField),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
@@ -660,13 +673,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _saving
-                        ? 'SALVANDO...'
-                        : _page == 7
-                        ? 'CONCLUIR'
-                        : 'CONTINUAR',
+                  Flexible(
+                    child: Text(
+                      _saving
+                          ? 'SALVANDO...'
+                          : _page == 7
+                          ? 'CONCLUIR'
+                          : 'CONTINUAR',
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   if (_saving)
                     const SizedBox(
                       width: 18,

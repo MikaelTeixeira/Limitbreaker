@@ -32,7 +32,7 @@ void main() {
     }, () => MockClient(handler));
   }
 
-  testWidgets('GLOBAL shows official score and provisional notice', (
+  testWidgets('MEU RANKING shows official score and provisional notice', (
     tester,
   ) async {
     await pump(
@@ -58,6 +58,7 @@ void main() {
         200,
       ),
       () async {
+        expect(find.text('MEU RANKING'), findsOneWidget);
         expect(find.text('42.5'), findsOneWidget);
         expect(find.text('Ranking provisório'), findsOneWidget);
         expect(find.text('OURO 2'), findsOneWidget);
@@ -66,7 +67,7 @@ void main() {
     );
   });
 
-  testWidgets('GLOBAL error retries and displays the final result', (
+  testWidgets('MEU RANKING error retries and displays the final result', (
     tester,
   ) async {
     var calls = 0;

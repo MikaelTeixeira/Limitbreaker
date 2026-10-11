@@ -147,7 +147,7 @@ class _BarChart extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _date(w.weekStart),
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
               ],

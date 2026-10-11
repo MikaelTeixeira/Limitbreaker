@@ -269,7 +269,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (_) => const DeleteAccountDialog(),
     );
     if (deleted != true || !context.mounted) return;
-    context.go('/welcome');
+    context.go('/login');
   }
 
   void _notice(BuildContext context) =>

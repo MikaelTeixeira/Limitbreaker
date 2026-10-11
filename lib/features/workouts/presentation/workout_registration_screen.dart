@@ -557,25 +557,17 @@ class _TotalLoadHelp extends StatelessWidget {
 class _PendingImage extends StatelessWidget {
   const _PendingImage();
   @override
-  Widget build(BuildContext context) => Container(
-    width: 56,
-    height: 56,
-    color: AppColors.bone,
-    alignment: Alignment.center,
-    child: const Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.image_outlined, size: 18, color: AppColors.steel),
-        Text(
-          'IMAGEM\nPENDENTE',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 7,
-            fontWeight: FontWeight.w800,
-            color: AppColors.steel,
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => Semantics(
+    label: 'Ilustração do exercício indisponível',
+    child: Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: AppColors.ash,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      alignment: Alignment.center,
+      child: const Icon(Icons.fitness_center, color: AppColors.gold),
     ),
   );
 }

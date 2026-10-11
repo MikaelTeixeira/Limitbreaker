@@ -7,6 +7,7 @@ abstract final class AppColors {
   static const graphite = Color(0xFF242424);
   static const ash = Color(0xFF1A1A1A);
   static const steel = Color(0xFFA3A39B);
+  static const controlOutline = Color(0xFF77776F);
   static const bone = Color(0xFFF4F1E8);
   static const gold = Color(0xFFD4AF37);
   static const goldDeep = Color(0xFF8A6D1B);
@@ -49,7 +50,7 @@ abstract final class AppTheme {
       error: AppColors.danger,
       onError: AppColors.voidBlack,
       onSurface: AppColors.bone,
-      outline: AppColors.graphite,
+      outline: AppColors.controlOutline,
     );
     final radius = BorderRadius.circular(AppRadius.md);
     OutlineInputBorder border(Color color, [double width = 1]) =>
@@ -68,6 +69,11 @@ abstract final class AppTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      focusColor: AppColors.gold.withValues(alpha: .35),
+      hoverColor: AppColors.gold.withValues(alpha: .12),
+      highlightColor: AppColors.gold.withValues(alpha: .20),
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.voidBlack,
       colorScheme: scheme,
@@ -133,7 +139,7 @@ abstract final class AppTheme {
           letterSpacing: .8,
         ),
         labelSmall: TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
           letterSpacing: 1.1,
           color: AppColors.steel,
@@ -191,23 +197,30 @@ abstract final class AppTheme {
         floatingLabelStyle: const TextStyle(color: AppColors.gold),
         labelStyle: const TextStyle(color: AppColors.steel),
         helperStyle: const TextStyle(color: AppColors.steel, fontSize: 13),
-        border: border(AppColors.graphite),
-        enabledBorder: border(AppColors.graphite),
+        border: border(AppColors.controlOutline),
+        enabledBorder: border(AppColors.controlOutline),
         disabledBorder: border(AppColors.ash),
         focusedBorder: border(AppColors.gold, 2),
         errorBorder: border(AppColors.danger),
         focusedErrorBorder: border(AppColors.danger, 2),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(54),
-          backgroundColor: AppColors.gold,
-          foregroundColor: AppColors.voidBlack,
-          disabledBackgroundColor: AppColors.graphite,
-          disabledForegroundColor: const Color(0xFF77776F),
-          shape: buttonShape,
-          textStyle: buttonText,
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.voidBlack,
+              disabledBackgroundColor: AppColors.graphite,
+              disabledForegroundColor: const Color(0xFF77776F),
+              shape: buttonShape,
+              textStyle: buttonText,
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? const BorderSide(color: AppColors.bone, width: 2)
+                    : BorderSide.none,
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -219,12 +232,19 @@ abstract final class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.gold,
-          shape: buttonShape,
-          textStyle: buttonText.copyWith(fontSize: 16),
-        ),
+        style:
+            TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppColors.gold,
+              shape: buttonShape,
+              textStyle: buttonText.copyWith(fontSize: 16),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? const BorderSide(color: AppColors.gold, width: 2)
+                    : BorderSide.none,
+              ),
+            ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.gold,
@@ -241,7 +261,7 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.ash,
         selectedColor: AppColors.gold,
-        side: const BorderSide(color: AppColors.graphite),
+        side: const BorderSide(color: AppColors.controlOutline),
         labelStyle: const TextStyle(
           fontWeight: FontWeight.w600,
           color: AppColors.bone,
@@ -274,29 +294,29 @@ abstract final class AppTheme {
                 : AppColors.bone,
           ),
           side: const WidgetStatePropertyAll(
-            BorderSide(color: AppColors.graphite),
+            BorderSide(color: AppColors.controlOutline),
           ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: const Color(0xFF0D0D0D),
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.gold.withValues(alpha: .18),
+        indicatorColor: AppColors.gold,
         height: 68,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? AppColors.gold
+                ? AppColors.voidBlack
                 : AppColors.steel,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             letterSpacing: .4,
             color: states.contains(WidgetState.selected)
-                ? AppColors.gold
+                ? AppColors.voidBlack
                 : AppColors.steel,
           ),
         ),
@@ -342,7 +362,7 @@ abstract final class AppTheme {
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? AppColors.gold
-              : AppColors.graphite,
+              : AppColors.controlOutline,
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(

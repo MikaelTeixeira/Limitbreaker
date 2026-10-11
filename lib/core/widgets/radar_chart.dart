@@ -78,7 +78,7 @@ class _RadarPainter extends CustomPainter {
     final dot = Paint()..color = AppColors.bone;
     final textStyle = const TextStyle(
       color: AppColors.steel,
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: FontWeight.w700,
     );
     for (var i = 0; i < attributes.length; i++) {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../domain/total_load.dart';
 import '../../../core/widgets/brand_widgets.dart';
+import '../../../core/widgets/state_card.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/repositories/repositories.dart';
 import 'routine_home_section.dart';
@@ -30,32 +31,42 @@ class WorkoutsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           plans.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) =>
-                const _MessageCard('Não foi possível carregar as rotinas.'),
-            data: (items) => Column(
-              children: items
-                  .map(
-                    (plan) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Card(
-                        child: ListTile(
-                          minTileHeight: 82,
-                          leading: const Icon(Icons.fitness_center),
-                          title: Text(
-                            plan.name.toUpperCase(),
-                            style: const TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                          subtitle: Text(
-                            '${plan.exerciseCount} exercícios · ${plan.estimatedMinutes} min',
-                          ),
-                          trailing: const Icon(Icons.arrow_forward),
-                          onTap: () => context.push('/workouts/${plan.id}'),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
+            error: (_, _) => StateCard.error(
+              message: 'Não foi possível carregar as rotinas.',
+              onRetry: () => ref.invalidate(workoutPlansProvider),
             ),
+            data: (items) => items.isEmpty
+                ? const StateCard.empty(
+                    message:
+                        'Nenhuma rotina sugerida disponível. Você pode registrar um treino livre abaixo.',
+                  )
+                : Column(
+                    children: items
+                        .map(
+                          (plan) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Card(
+                              child: ListTile(
+                                minTileHeight: 82,
+                                leading: const Icon(Icons.fitness_center),
+                                title: Text(
+                                  plan.name.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${plan.exerciseCount} exercícios · ${plan.estimatedMinutes} min',
+                                ),
+                                trailing: const Icon(Icons.arrow_forward),
+                                onTap: () =>
+                                    context.push('/workouts/${plan.id}'),
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
           ),
           const SizedBox(height: 28),
           const SectionHeading('Registrar', eyebrow: 'Novo lançamento'),
@@ -86,11 +97,14 @@ class WorkoutsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           sessions.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) =>
-                const _MessageCard('Não foi possível carregar o histórico.'),
+            error: (_, _) => StateCard.error(
+              message: 'Não foi possível carregar o histórico.',
+              onRetry: () => ref.invalidate(workoutSessionsProvider),
+            ),
             data: (items) => items.isEmpty
-                ? const _MessageCard(
-                    'Nenhum treino concluído. Escolha uma rotina para começar.',
+                ? const StateCard.empty(
+                    message:
+                        'Nenhum treino concluído. Registre um treino para começar.',
                   )
                 : Column(
                     children: items
@@ -105,7 +119,6 @@ class WorkoutsScreen extends ConsumerWidget {
                               subtitle: Text(
                                 '${session.duration.inMinutes} min · ${session.exercises.length} exercícios',
                               ),
-                              trailing: const Icon(Icons.arrow_forward),
                             ),
                           ),
                         )
@@ -397,14 +410,5 @@ class _ActionCard extends StatelessWidget {
       trailing: const Icon(Icons.arrow_forward),
       onTap: onTap,
     ),
-  );
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard(this.message);
-  final String message;
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(padding: const EdgeInsets.all(18), child: Text(message)),
   );
 }

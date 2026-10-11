@@ -72,7 +72,6 @@ class _Categories extends StatelessWidget {
                   ? 'Selecione o grupo muscular'
                   : 'Veja as modalidades disponíveis',
             ),
-            trailing: const Icon(Icons.arrow_forward),
             onTap: () => onSelected(category),
           ),
         ),
@@ -145,19 +144,17 @@ class _PendingExerciseImage extends StatelessWidget {
   const _PendingExerciseImage();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 56,
-    height: 56,
-    color: AppColors.bone,
-    alignment: Alignment.center,
-    child: const Text(
-      'IMAGEM\nPENDENTE',
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 7,
-        fontWeight: FontWeight.w800,
-        color: AppColors.steel,
+  Widget build(BuildContext context) => Semantics(
+    label: 'Ilustração do exercício indisponível',
+    child: Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: AppColors.ash,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
+      alignment: Alignment.center,
+      child: const Icon(Icons.fitness_center, color: AppColors.gold),
     ),
   );
 }

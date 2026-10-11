@@ -18,13 +18,19 @@ class BrandMark extends StatelessWidget {
             painter: _FracturePainter(),
           ),
           const SizedBox(width: 10),
-          Text(
-            'LIMIT BREAKER',
-            style: TextStyle(
-              fontFamily: AppFonts.display,
-              fontSize: compact ? 18 : 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.4,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'LIMIT BREAKER',
+                style: TextStyle(
+                  fontFamily: AppFonts.display,
+                  fontSize: compact ? 18 : 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.4,
+                ),
+              ),
             ),
           ),
         ],

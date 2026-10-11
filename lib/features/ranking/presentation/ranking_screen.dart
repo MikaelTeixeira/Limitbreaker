@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
+import '../../../core/widgets/state_card.dart';
 import '../../friends/application/friends_providers.dart';
 import '../application/ranking_providers.dart';
 
@@ -24,7 +25,7 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
       children: [
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(value: false, label: Text('GLOBAL')),
+            ButtonSegment(value: false, label: Text('MEU RANKING')),
             ButtonSegment(value: true, label: Text('AMIGOS')),
           ],
           selected: {friends},
@@ -37,24 +38,6 @@ class _RankingScreenState extends ConsumerState<RankingScreen> {
   );
 }
 
-class _Retry extends StatelessWidget {
-  const _Retry({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      title: Text(message),
-      trailing: TextButton(
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-        onPressed: onRetry,
-        child: const Text('TENTAR NOVAMENTE'),
-      ),
-    ),
-  );
-}
-
 class _MineTab extends ConsumerWidget {
   const _MineTab();
 
@@ -63,7 +46,7 @@ class _MineTab extends ConsumerWidget {
     final ranking = ref.watch(officialRankingProvider);
     return ranking.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _Retry(
+      error: (_, _) => StateCard.error(
         message: 'Não foi possível carregar o seu ranking.',
         onRetry: () => ref.invalidate(officialRankingProvider),
       ),
@@ -194,7 +177,7 @@ class _FriendsTab extends ConsumerWidget {
     final data = ref.watch(friendsDataProvider);
     return data.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _Retry(
+      error: (_, _) => StateCard.error(
         message: 'Não foi possível carregar os amigos.',
         onRetry: () => ref.invalidate(friendsDataProvider),
       ),

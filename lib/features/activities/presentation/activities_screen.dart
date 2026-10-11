@@ -72,6 +72,10 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           const SectionHeading('Registrar atividade', eyebrow: 'Dados locais'),
+          const SizedBox(height: 8),
+          const Text(
+            'Registro local temporário: as atividades podem desaparecer ao reiniciar o app.',
+          ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _category,
