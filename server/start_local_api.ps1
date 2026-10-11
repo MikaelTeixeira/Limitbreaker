@@ -62,6 +62,8 @@ function Import-LocalEnvironment {
 
   $names = @(
     'DATABASE_URL',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_ANDROID_CLIENT_ID',
     'ADMIN_USERNAME',
     'ADMIN_DISPLAY_NAME',
     'ADMIN_EMAIL',

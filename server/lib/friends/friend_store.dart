@@ -1,5 +1,8 @@
 import 'package:postgres/postgres.dart';
 
+import '../ranking/ranking_calculator.dart';
+import '../ranking/ranking_store.dart';
+
 const maxFriendsPerProfile = 200;
 const maxPendingRequestsPerProfile = 50;
 
@@ -56,6 +59,7 @@ class FriendSummary {
     required this.workoutsLast30Days,
     required this.streakDays,
     required this.lastWorkoutAt,
+    required this.ranking,
   });
 
   final String profileId;
@@ -65,6 +69,9 @@ class FriendSummary {
   final int streakDays;
   final DateTime? lastWorkoutAt;
 
+  /// Ranking oficial calculado pelo servidor (pontuação, estágio, conquistas).
+  final RankingResult ranking;
+
   Map<String, Object?> toJson() => {
     'profileId': profileId,
     'displayName': displayName,
@@ -72,13 +79,29 @@ class FriendSummary {
     'workoutsLast30Days': workoutsLast30Days,
     'streakDays': streakDays,
     'lastWorkoutAt': lastWorkoutAt?.toUtc().toIso8601String(),
+    'totalScore': ranking.totalScore,
+    'stage': ranking.stage.toJson(),
+    'achievementsUnlocked': ranking.achievementsUnlocked,
   };
 }
 
 /// Amizades e convites, sempre relativos ao perfil da sessão.
 class FriendStore {
-  FriendStore(this._db);
+  FriendStore(this._db) : _ranking = RankingStore(_db);
   final Connection _db;
+  final RankingStore _ranking;
+
+  /// Verdadeiro se os dois perfis têm amizade.
+  Future<bool> areFriends(String x, String y) async {
+    final (a, b) = _pair(x, y);
+    final rows = await _db.execute(
+      Sql.named(
+        'select 1 from friendships where profile_a = @a and profile_b = @b',
+      ),
+      parameters: {'a': a, 'b': b},
+    );
+    return rows.isNotEmpty;
+  }
 
   Future<String?> friendCode(String profileId) async {
     final rows = await _db.execute(
@@ -277,6 +300,7 @@ class FriendStore {
       '''),
       parameters: {'ids': ids},
     );
+    final rankings = await _ranking.rankings(ids);
     final all = [
       for (final r in rows)
         FriendSummary(
@@ -286,6 +310,7 @@ class FriendStore {
           workoutsLast30Days: (r[3] as num).toInt(),
           streakDays: (r[4] as num).toInt(),
           lastWorkoutAt: r[5] as DateTime?,
+          ranking: rankings[r[0] as String]!,
         ),
     ];
     return (

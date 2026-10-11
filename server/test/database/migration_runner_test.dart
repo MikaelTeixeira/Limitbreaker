@@ -22,12 +22,12 @@ Future<void> main() async {
       ]);
     });
 
-    test('migrações reais carregam em ordem e incluem 202610100001..6', () {
+    test('migrações reais carregam em ordem e incluem 202610100001..7', () {
       final versions = loadMigrations(
         defaultMigrationsDirectory(),
       ).map((m) => m.version).toList();
       expect(versions, orderedEquals([...versions]..sort()));
-      expect(versions.where((v) => v.startsWith('2026101000')), hasLength(6));
+      expect(versions.where((v) => v.startsWith('2026101000')), hasLength(7));
     });
   });
 

@@ -391,10 +391,16 @@ Future<void> main() async {
           'workoutsLast30Days',
           'streakDays',
           'lastWorkoutAt',
+          'totalScore',
+          'stage',
+          'achievementsUnlocked',
         });
+        expect(b['achievementsUnlocked'], 2); // primeiro treino e sequência 3
+        expect((b['stage'] as Map).keys.toSet(), {'label', 'metal', 'number'});
         final me = fa['me'] as Map;
         expect(me['workoutsLast30Days'], 1);
         expect(me['streakDays'], 0);
+        expect(me['achievementsUnlocked'], 1);
         // Sem sessões: zeros e lastWorkoutAt nulo.
         final fc = await json(await call('GET', '/friends', 'token-c'));
         expect((fc['me'] as Map)['lastWorkoutAt'], isNull);

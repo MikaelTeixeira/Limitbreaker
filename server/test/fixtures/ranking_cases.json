@@ -1,0 +1,61 @@
+{
+  "description": "Casos do Ranking oficial (ADR-017 + decisão de 2026-10-10), calculados à mão. Entradas são as métricas já agregadas; totalScore = clamp(baseScore + min(17, achievementPoints * 0.1), 0, 100), 2 casas. Pesos 75/15/10 renormalizados quando há menos de 3 modalidades. activity = min(100, sessionsLast60Days/24*100); level = média dos pontos aplicáveis x 25 (resposta na não entra); base_c = 0.6*activity + 0.4*level. Estágio: index = floor(total / (100/18)) 0..17, metal = [Ferro,Bronze,Prata,Ouro,Platina,Diamante][index ~/ 3], número = index % 3 + 1.",
+  "cases": [
+    {
+      "name": "sem treinos e sem questionario (provisorio)",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "cycling", "weightPercent": 10}],
+      "answers": null,
+      "metrics": {"totalWorkouts": 0, "longestStreak": 0, "distinctMuscleGroups": 0, "distinctSports": 0, "heaviestSessionVolume": 0, "sessionsLast60Days": {}},
+      "expected": {"baseScore": 0, "achievementPoints": 0, "achievementBonus": 0, "achievementsUnlocked": 0, "totalScore": 0, "provisional": true, "stageLabel": "Ferro 1"}
+    },
+    {
+      "name": "apenas questionario maximo: level 100, base = 0.4 * 100",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "cycling", "weightPercent": 10}],
+      "answers": {"experience": "gt5y", "frequency": "5p", "bench_ratio": "gt100", "squat_ratio": "gt175", "run_pace": "lt5"},
+      "metrics": {"totalWorkouts": 0, "longestStreak": 0, "distinctMuscleGroups": 0, "distinctSports": 0, "heaviestSessionVolume": 0, "sessionsLast60Days": {}},
+      "expected": {"baseScore": 40, "achievementPoints": 0, "achievementBonus": 0, "achievementsUnlocked": 0, "totalScore": 40, "provisional": true, "stageLabel": "Prata 2"}
+    },
+    {
+      "name": "questionario parcial: na nao entra na media (1+2+3)/(3*4)*100 = 50",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "cycling", "weightPercent": 10}],
+      "answers": {"experience": "lt6m", "frequency": "3", "bench_ratio": "na", "squat_ratio": "125_175", "run_pace": "na"},
+      "metrics": {"totalWorkouts": 0, "longestStreak": 0, "distinctMuscleGroups": 0, "distinctSports": 0, "heaviestSessionVolume": 0, "sessionsLast60Days": {}},
+      "expected": {"baseScore": 20, "achievementPoints": 0, "achievementBonus": 0, "achievementsUnlocked": 0, "totalScore": 20, "provisional": true, "stageLabel": "Bronze 1"}
+    },
+    {
+      "name": "atividade e conquistas: strength 12/24=50, running 24/24=100, swimming 0; base = .75*30 + .15*60 = 31.5; pontos 5+10+5+15+10+10 = 55",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "swimming", "weightPercent": 10}],
+      "answers": null,
+      "metrics": {"totalWorkouts": 36, "longestStreak": 24, "distinctMuscleGroups": 5, "distinctSports": 2, "heaviestSessionVolume": 5000, "sessionsLast60Days": {"strength": 12, "running": 24}},
+      "expected": {"baseScore": 31.5, "achievementPoints": 55, "achievementBonus": 5.5, "achievementsUnlocked": 6, "totalScore": 37, "provisional": false, "stageLabel": "Prata 1"}
+    },
+    {
+      "name": "todas as conquistas sem atividade: 170 pontos, bonus 17",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "cycling", "weightPercent": 10}],
+      "answers": null,
+      "metrics": {"totalWorkouts": 100, "longestStreak": 30, "distinctMuscleGroups": 5, "distinctSports": 3, "heaviestSessionVolume": 5000, "sessionsLast60Days": {}},
+      "expected": {"baseScore": 0, "achievementPoints": 170, "achievementBonus": 17, "achievementsUnlocked": 10, "totalScore": 17, "provisional": false, "stageLabel": "Bronze 1"}
+    },
+    {
+      "name": "teto: base 100 + bonus 17 limitado a 100 (Diamante 3)",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}, {"sport": "cycling", "weightPercent": 10}],
+      "answers": {"experience": "gt5y", "frequency": "5p", "bench_ratio": "gt100", "squat_ratio": "gt175", "run_pace": "lt5"},
+      "metrics": {"totalWorkouts": 100, "longestStreak": 30, "distinctMuscleGroups": 5, "distinctSports": 3, "heaviestSessionVolume": 9000, "sessionsLast60Days": {"strength": 40, "running": 24, "cycling": 30}},
+      "expected": {"baseScore": 100, "achievementPoints": 170, "achievementBonus": 17, "achievementsUnlocked": 10, "totalScore": 100, "provisional": false, "stageLabel": "Diamante 3"}
+    },
+    {
+      "name": "duas modalidades: pesos 75/15 renormalizados (75/90); strength 50 -> base_c 30 -> base 25; pontos 5+10 = 15",
+      "sports": [{"sport": "strength", "weightPercent": 75}, {"sport": "running", "weightPercent": 15}],
+      "answers": null,
+      "metrics": {"totalWorkouts": 12, "longestStreak": 1, "distinctMuscleGroups": 1, "distinctSports": 1, "heaviestSessionVolume": 100, "sessionsLast60Days": {"strength": 12}},
+      "expected": {"baseScore": 25, "achievementPoints": 15, "achievementBonus": 1.5, "achievementsUnlocked": 2, "totalScore": 26.5, "provisional": false, "stageLabel": "Bronze 2"}
+    },
+    {
+      "name": "sem modalidades escolhidas: base 0",
+      "sports": [],
+      "answers": null,
+      "metrics": {"totalWorkouts": 1, "longestStreak": 1, "distinctMuscleGroups": 0, "distinctSports": 1, "heaviestSessionVolume": 0, "sessionsLast60Days": {"strength": 1}},
+      "expected": {"baseScore": 0, "achievementPoints": 5, "achievementBonus": 0.5, "achievementsUnlocked": 1, "totalScore": 0.5, "provisional": false, "stageLabel": "Ferro 1"}
+    }
+  ]
+}

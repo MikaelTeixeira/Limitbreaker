@@ -6,18 +6,25 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:crypto/crypto.dart';
 import 'package:limit_breaker_local_api/accounts/account_store.dart';
 import 'package:limit_breaker_local_api/auth/register_conflict.dart';
+import 'package:limit_breaker_local_api/auth/register_fields.dart';
+import 'package:limit_breaker_local_api/auth/google_account_store.dart';
+import 'package:limit_breaker_local_api/auth/google_token_verifier.dart';
 import 'package:limit_breaker_local_api/checkpoints/checkpoint_store.dart';
 import 'package:limit_breaker_local_api/database/local_database_initializer.dart';
 import 'package:limit_breaker_local_api/chat/chat_store.dart';
 import 'package:limit_breaker_local_api/friends/friend_code.dart';
 import 'package:limit_breaker_local_api/friends/friend_store.dart';
 import 'package:limit_breaker_local_api/http/account_routes.dart';
+import 'package:limit_breaker_local_api/http/availability_routes.dart';
+import 'package:limit_breaker_local_api/http/google_auth_routes.dart';
 import 'package:limit_breaker_local_api/http/chat_routes.dart';
 import 'package:limit_breaker_local_api/http/checkpoint_routes.dart';
 import 'package:limit_breaker_local_api/http/friend_routes.dart';
 import 'package:limit_breaker_local_api/http/cors.dart';
 import 'package:limit_breaker_local_api/http/onboarding_routes.dart';
+import 'package:limit_breaker_local_api/http/ranking_routes.dart';
 import 'package:limit_breaker_local_api/http/routine_routes.dart';
+import 'package:limit_breaker_local_api/ranking/ranking_store.dart';
 import 'package:limit_breaker_local_api/http/workout_routes.dart';
 import 'package:limit_breaker_local_api/onboarding/onboarding_store.dart';
 import 'package:limit_breaker_local_api/routines/routine_store.dart';
@@ -35,7 +42,17 @@ Future<void> main() async {
   final db = await Connection.openFromUrl(
     url.contains('?') ? '$url&sslmode=disable' : '$url?sslmode=disable',
   );
-  final api = _Api(db);
+  final api = LocalApi(db);
+  final googleVerifier = GoogleIdTokenVerifier(
+    webClientId: Platform.environment['GOOGLE_CLIENT_ID'] ?? '',
+    androidClientId: Platform.environment['GOOGLE_ANDROID_CLIENT_ID'] ?? '',
+  );
+  final google = GoogleAuthRoutes(
+    verifier: googleVerifier,
+    accounts: GoogleAccountStore(db),
+    createSession: api._session,
+  );
+  final availability = AvailabilityRoutes(db);
   final onboarding = OnboardingRoutes(
     resolveProfile: api._profileId,
     store: PostgresOnboardingStore(db),
@@ -53,7 +70,15 @@ Future<void> main() async {
     store: FriendStore(db),
   );
   final chat = ChatRoutes(resolveProfile: api._profileId, store: ChatStore(db));
-  final accounts = AccountRoutes(store: AccountStore(db));
+  final ranking = RankingRoutes(
+    resolveProfile: api._profileId,
+    store: RankingStore(db),
+    friends: FriendStore(db),
+  );
+  final accounts = AccountRoutes(
+    store: AccountStore(db),
+    googleVerifier: googleVerifier,
+  );
   final workouts = WorkoutRoutes(
     resolveProfile: api._profileId,
     store: PostgresWorkoutStore(db),
@@ -61,9 +86,13 @@ Future<void> main() async {
   final router = Router()
     ..get('/health', api.health)
     ..post('/auth/register', api.register)
+    ..post('/auth/google', google.login)
+    ..get('/auth/availability', availability.check)
     ..post('/auth/login', api.login)
     ..get('/me', api.me)
     ..delete('/me', accounts.deleteMe)
+    ..get('/me/ranking', ranking.ranking)
+    ..get('/me/progress', ranking.myProgress)
     ..get('/me/onboarding', onboarding.get)
     ..put('/me/onboarding', onboarding.put)
     ..get('/me/workout-suggestions', onboarding.suggestions)
@@ -87,6 +116,7 @@ Future<void> main() async {
     ..get('/me/friend-code', friends.code)
     ..get('/friends', friends.list)
     ..delete('/friends/<profileId>', friends.remove)
+    ..get('/friends/<profileId>/progress', ranking.friendProgress)
     ..get('/friends/requests', friends.listRequests)
     ..post('/friends/requests', friends.sendRequest)
     ..post('/friends/requests/<id>/accept', friends.accept)
@@ -111,7 +141,12 @@ Future<void> main() async {
     ..patch('/admin/events/<id>/finish', api.finishEvent);
   final handler = const Pipeline()
       .addMiddleware(corsMiddleware)
-      .addMiddleware(logRequests())
+      .addMiddleware((inner) {
+        final logged = logRequests()(inner);
+        return (request) => request.url.path == 'auth/availability'
+            ? inner(request)
+            : logged(request);
+      })
       .addHandler(router.call);
   final server = await shelf_io.serve(
     handler,
@@ -122,9 +157,9 @@ Future<void> main() async {
 }
 
 /// Implementa os endpoints da API e concentra o acesso autenticado ao banco.
-class _Api {
+class LocalApi {
   /// Recebe a conexão PostgreSQL usada por todos os endpoints da API.
-  _Api(this.db);
+  LocalApi(this.db);
   final Connection db;
 
   /// Confirma que a API consegue consultar o banco de dados.
@@ -137,8 +172,8 @@ class _Api {
   Future<Response> register(Request request) async {
     final body = await _body(request);
     if (body == null) return _bad('Dados inválidos.');
-    final username = _text(body['username'], 3, 30);
-    final email = _text(body['email'], 5, 320)?.toLowerCase();
+    final username = registrationUsername(body['username']);
+    final email = registrationEmail(body['email']);
     final displayName = _text(body['displayName'], 2, 50);
     final password = _text(body['password'], 8, 128);
     final age = _int(body['age'], 13, 120);
@@ -146,7 +181,6 @@ class _Api {
     final weight = _number(body['weightKg'], 20, 400);
     if (username == null ||
         email == null ||
-        !email.contains('@') ||
         displayName == null ||
         password == null ||
         age == null ||
@@ -174,7 +208,7 @@ class _Api {
           ),
           parameters: {
             'id': inserted.first[0],
-            'username': username.toLowerCase(),
+            'username': username,
             'name': displayName,
             'hash': BCrypt.hashpw(password, BCrypt.gensalt()),
           },
@@ -219,11 +253,10 @@ class _Api {
       ),
       parameters: {'value': identifier},
     );
-    if (result.isEmpty ||
-        !BCrypt.checkpw(
-          password,
-          result.first.toColumnMap()['password_hash'] as String,
-        ))
+    final hash = result.isEmpty
+        ? null
+        : result.first.toColumnMap()['password_hash'] as String?;
+    if (hash == null || hash.isEmpty || !BCrypt.checkpw(password, hash))
       return _unauthorized();
     final profile = result.first.toColumnMap();
     if (profile['is_active'] != true) return _unauthorized();
@@ -245,7 +278,10 @@ class _Api {
     if (id == null) return _unauthorized();
     final result = await db.execute(
       Sql.named(
-        'select id, email, display_name, age, height_cm, weight_kg from app_profiles where id = @id',
+        'select p.id, p.email, p.display_name, p.age, p.height_cm, p.weight_kg, '
+        'exists(select 1 from users u where u.profile_id = p.id '
+        "and u.password_hash is not null and u.password_hash <> '') as has_password "
+        'from app_profiles p where p.id = @id',
       ),
       parameters: {'id': id},
     );

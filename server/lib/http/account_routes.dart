@@ -4,6 +4,7 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:shelf/shelf.dart';
 
 import '../accounts/account_store.dart';
+import '../auth/google_token_verifier.dart';
 import '../friends/friend_code.dart';
 import 'cors.dart';
 import 'onboarding_routes.dart';
@@ -14,10 +15,14 @@ final _uuid = RegExp(
 
 /// Exclusão de conta: `DELETE /me` (com senha) e `DELETE /admin/users/<id>`.
 class AccountRoutes {
-  AccountRoutes({required this.store, AttemptLimiter? limiter})
-    : limiter = limiter ?? AttemptLimiter(max: 5);
+  AccountRoutes({
+    required this.store,
+    this.googleVerifier,
+    AttemptLimiter? limiter,
+  }) : limiter = limiter ?? AttemptLimiter(max: 5);
 
   final AccountStore store;
+  final GoogleIdTokenVerifier? googleVerifier;
 
   /// 5 tentativas por hora por conta (em memória), contando as que falham.
   final AttemptLimiter limiter;
@@ -32,18 +37,50 @@ class AccountRoutes {
         'Muitas tentativas. Tente novamente mais tarde.',
       );
     }
-    final password = await _password(request);
-    if (password == null) {
-      return apiError(
-        422,
-        'validation_failed',
-        'Confira os campos informados.',
-        fields: {'password': 'Informe sua senha.'},
-      );
-    }
+    final body = await _confirmation(request);
     final hash = await store.passwordHash(session.userId);
-    if (hash == null || !BCrypt.checkpw(password, hash)) {
-      return apiError(403, 'invalid_password', 'Senha incorreta.');
+    if (hash != null && hash.isNotEmpty) {
+      final password = body?['password'];
+      if (password is! String || password.isEmpty || password.length > 128) {
+        return apiError(
+          422,
+          'validation_failed',
+          'Confira os campos informados.',
+          fields: {'password': 'Informe sua senha.'},
+        );
+      }
+      if (!BCrypt.checkpw(password, hash)) {
+        return apiError(403, 'invalid_password', 'Senha incorreta.');
+      }
+    } else {
+      final idToken = body?['idToken'];
+      if (idToken is! String || idToken.isEmpty || idToken.length > 8192) {
+        return apiError(
+          422,
+          'validation_failed',
+          'Confira os campos informados.',
+          fields: {'idToken': 'Informe o token Google.'},
+        );
+      }
+      final verifier = googleVerifier;
+      if (verifier == null) {
+        return apiError(503, 'google_unavailable', 'Google indisponível.');
+      }
+      try {
+        final identity = await verifier.verify(idToken, requireRecent: true);
+        final sub = await store.googleSubForUser(session.userId);
+        if (sub == null || sub != identity.sub) {
+          return apiError(
+            403,
+            'invalid_google_token',
+            'Token Google inválido.',
+          );
+        }
+      } on InvalidGoogleToken {
+        return apiError(403, 'invalid_google_token', 'Token Google inválido.');
+      } on GoogleUnavailable {
+        return apiError(503, 'google_unavailable', 'Google indisponível.');
+      }
     }
     try {
       await store.deleteSelf(session);
@@ -81,15 +118,12 @@ class AccountRoutes {
     return store.sessionForToken(header.substring(7));
   }
 
-  Future<String?> _password(Request request) async {
+  Future<Map<String, dynamic>?> _confirmation(Request request) async {
     final raw = await request.readAsString();
-    if (raw.length > 4096) return null;
+    if (raw.length > 12288) return null;
     try {
       final body = jsonDecode(raw);
-      final password = body is Map<String, dynamic> ? body['password'] : null;
-      return password is String && password.isNotEmpty && password.length <= 128
-          ? password
-          : null;
+      return body is Map<String, dynamic> ? body : null;
     } on FormatException {
       return null;
     }

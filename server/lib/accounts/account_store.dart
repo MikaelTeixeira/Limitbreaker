@@ -58,7 +58,19 @@ class AccountStore {
       Sql.named('select password_hash from users where id = @id'),
       parameters: {'id': userId},
     );
-    return rows.isEmpty ? null : rows.first[0] as String;
+    return rows.isEmpty ? null : rows.first[0] as String?;
+  }
+
+  /// Identidade Google vinculada à conta, se existir.
+  Future<String?> googleSubForUser(String userId) async {
+    final rows = await _db.execute(
+      Sql.named(
+        'select p.google_sub from users u '
+        'join app_profiles p on p.id = u.profile_id where u.id = @id',
+      ),
+      parameters: {'id': userId},
+    );
+    return rows.isEmpty ? null : rows.single[0] as String?;
   }
 
   /// A própria conta se exclui. Falha com [AccountFailure.lastAdmin] se for o
