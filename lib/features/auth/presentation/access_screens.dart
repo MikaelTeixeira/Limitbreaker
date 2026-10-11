@@ -6,6 +6,8 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/data/local_api.dart';
 import '../../onboarding/application/onboarding_service.dart';
+import '../application/google_login_flow.dart';
+import 'google_sign_in_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -19,12 +21,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   var _obscurePassword = true;
   var _saving = false;
+  var _googleBusy = false;
 
   @override
   void dispose() {
     _identifier.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  Future<void> _loginWithGoogle(String idToken) async {
+    if (_googleBusy) return;
+    setState(() => _googleBusy = true);
+    final result = await loginWithGoogleToken(idToken);
+    if (!mounted) return;
+    setState(() => _googleBusy = false);
+    if (result.route != null) {
+      context.go(result.route!);
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result.error!)));
+    }
   }
 
   @override
@@ -126,10 +144,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: () => context.go('/register'),
               child: const Text('AINDA NÃO TEM CONTA? CRIAR PERFIL'),
             ),
-            OutlinedButton.icon(
-              onPressed: null,
-              icon: const Icon(Icons.g_mobiledata),
-              label: const Text('CONTINUAR COM GOOGLE — EM BREVE'),
+            const SizedBox(height: 8),
+            GoogleSignInButton(
+              enabled: !_saving,
+              busy: _googleBusy,
+              onIdToken: _loginWithGoogle,
             ),
             const Spacer(),
           ],

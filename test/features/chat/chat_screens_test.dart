@@ -331,6 +331,9 @@ void main() {
       await pumpChat(tester, api, '/friends', (_) async {
         await tester.tap(find.text('Ana'));
         await tester.pumpAndSettle();
+        expect(find.text('ABRIR CHAT'), findsOneWidget);
+        await tester.tap(find.text('ABRIR CHAT'));
+        await tester.pumpAndSettle();
         final post = api.requests.firstWhere(
           (r) => r.method == 'POST' && r.url.path == '/conversations',
         );
@@ -349,6 +352,8 @@ void main() {
         ..createError = (409, 'not_friends');
       await pumpChat(tester, api, '/friends', (_) async {
         await tester.tap(find.text('Ana'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('ABRIR CHAT'));
         await tester.pumpAndSettle();
         expect(
           find.text('Só é possível conversar com amigos.'),

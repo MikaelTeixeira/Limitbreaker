@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_theme.dart';
-
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.index, required this.child});
   final int index;
@@ -21,8 +19,6 @@ class MainShell extends StatelessWidget {
     bottomNavigationBar: NavigationBar(
       selectedIndex: index,
       onDestinationSelected: (value) => context.go(paths[value]),
-      backgroundColor: AppColors.carbon,
-      indicatorColor: AppColors.bone,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: const [
         NavigationDestination(

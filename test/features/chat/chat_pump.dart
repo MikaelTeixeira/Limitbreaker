@@ -10,6 +10,7 @@ import 'package:limit_breaker/app/theme/app_theme.dart';
 import 'package:limit_breaker/features/chat/presentation/chat_screens.dart';
 import 'package:limit_breaker/features/chat/presentation/group_screens.dart';
 import 'package:limit_breaker/features/friends/presentation/friends_screen.dart';
+import 'package:limit_breaker/features/friends/presentation/friend_progress_screen.dart';
 
 import '../friends/friends_fake_api.dart';
 import 'chat_fake_api.dart';
@@ -19,6 +20,11 @@ GoRouter chatRouter(String initial) => GoRouter(
   initialLocation: initial,
   routes: [
     GoRoute(path: '/friends', builder: (_, _) => const FriendsScreen()),
+    GoRoute(
+      path: '/friends/:id/progress',
+      builder: (_, state) =>
+          FriendProgressScreen(profileId: state.pathParameters['id']!),
+    ),
     GoRoute(path: '/chats', builder: (_, _) => const ConversationsScreen()),
     GoRoute(
       path: '/chats/new-group',

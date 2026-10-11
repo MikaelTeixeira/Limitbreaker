@@ -40,10 +40,11 @@ void main() {
     testWidgets('lista ordenada com o usuário destacado', (tester) async {
       final api = FakeFriendsApi()
         ..friends = [
-          person('a', 'Ana', workouts: 1),
-          person('b', 'Bruno', workouts: 9, streak: 1),
-          person('c', 'Caio', workouts: 4, streak: 5),
+          person('a', 'Ana', workouts: 1, score: 1),
+          person('b', 'Bruno', workouts: 9, streak: 1, score: 9),
+          person('c', 'Caio', workouts: 4, streak: 5, score: 4),
         ];
+      api.me['totalScore'] = 4;
       await pumpWithApi(tester, api, const FriendsScreen(), () async {
         // Eu: 4 treinos, sequência 2 => atrás de Bruno e Caio (4, seq 5).
         final names = tester
@@ -52,8 +53,14 @@ void main() {
             .where((t) => t != null)
             .toList();
         expect(names, ['Bruno', 'Caio', 'Eu Mesmo (você)', 'Ana']);
-        expect(find.text('9 treinos · sequência 1'), findsOneWidget);
-        expect(find.text('1 treino · sequência 0'), findsOneWidget);
+        expect(
+          find.text('Sem estágio · 9.0 pts · sequência 1'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Sem estágio · 1.0 pts · sequência 0'),
+          findsOneWidget,
+        );
         // Só os amigos têm botão de remover.
         expect(find.byTooltip('Remover Bruno'), findsOneWidget);
         expect(find.byTooltip('Remover Eu Mesmo'), findsNothing);

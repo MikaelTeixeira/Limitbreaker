@@ -37,7 +37,7 @@ class SuggestedWorkoutScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             for (final item in items)
               Card(
-                color: AppColors.bone,
+                color: AppColors.gold,
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(

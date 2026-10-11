@@ -58,8 +58,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 const SizedBox(height: 12),
                 const Expanded(child: FocusSilhouette()),
                 const SizedBox(height: 12),
-                Text(
-                  'SUPERE.\nREGISTRE.\nEVOLUA.',
+                Text.rich(
+                  const TextSpan(
+                    text: 'SUPERE.\nREGISTRE.\n',
+                    children: [
+                      TextSpan(
+                        text: 'EVOLUA.',
+                        style: TextStyle(color: AppColors.gold),
+                      ),
+                    ],
+                  ),
                   style: Theme.of(context).textTheme.displayLarge,
                 ),
                 const SizedBox(height: 12),

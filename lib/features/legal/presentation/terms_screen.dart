@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../app/theme/app_theme.dart';
 
 /// Versão do documento aceita no onboarding (mantém em sincronia com o asset).
-const termsVersion = '0.2';
+const termsVersion = '0.3';
 
 /// Exibe os Termos de Uso e a Política de Privacidade (asset Markdown simples).
 class TermsScreen extends StatelessWidget {

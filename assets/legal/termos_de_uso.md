@@ -1,6 +1,6 @@
 # TERMOS DE USO E POLÍTICA DE PRIVACIDADE — LIMIT BREAKER
 
-**Versão 0.2 (rascunho) — vigente a partir de 10/10/2026**
+**Versão 0.3 (rascunho) — vigente a partir de 10/10/2026**
 
 > **Aviso interno (remover antes da publicação):** este texto é um rascunho técnico elaborado sem revisão de advogado. Antes de publicar, ele deve ser revisado por profissional habilitado (OAB), em especial: identificação do controlador, foro, encarregado (DPO), prazos de retenção e cláusulas de limitação de responsabilidade. Nenhuma cláusula garante, por si só, imunidade jurídica: cláusulas abusivas são nulas de pleno direito (CDC, art. 51) e a LGPD não pode ser afastada por contrato.
 
@@ -200,7 +200,7 @@ k) promover substâncias proibidas no esporte, esteroides anabolizantes sem pres
 
 11.2. **Dados que podemos tratar:**
 
-a) *cadastro*: nome de exibição, e-mail, nome de usuário, senha (armazenada em hash), data/hora de cadastro;
+a) *cadastro e autenticação*: nome de exibição, e-mail, nome de usuário, senha local (quando criada, armazenada em hash), data/hora de cadastro; no login com Google, e-mail verificado, nome (quando disponibilizado) e identificador da Conta do Google;
 b) *perfil físico*: idade, altura, peso, objetivo, modalidades prioritárias;
 c) *saúde (sensíveis)*: respostas aos questionários de saúde, histórico familiar, limitações físicas;
 d) *atividade*: treinos, exercícios, cargas, repetições, séries, rotinas, atividades esportivas, metas, conquistas, pontuações, níveis, rankings;
@@ -264,7 +264,7 @@ e) com **profissionais ou terceiros que você autorizar**.
 
 13.3. Links externos são fornecidos por conveniência; não endossamos seu conteúdo.
 
-13.4. A futura integração de login com Google (OAuth) será tratada em atualização destes Termos e exigirá, quando aplicável, aceite adicional.
+13.4. O login com Google permite criar uma conta ou vincular uma conta local existente. Para autenticar você, recebemos do Google seu e-mail verificado, nome (quando disponibilizado) e identificador da Conta do Google; validamos o ID token no servidor e criamos uma sessão do aplicativo. O login não concede acesso aos seus contatos ou arquivos do Google Drive. Contas criadas pelo login com Google não têm senha local; se uma conta local preexistente for vinculada, a senha local já definida permanece nessa conta.
 
 ## 14. ISENÇÕES E LIMITAÇÃO DE RESPONSABILIDADE
 
@@ -369,6 +369,7 @@ i) uso do aplicativo em desacordo com estes Termos ou com a lei.
 |---|---|---|
 | 0.1 | — | Texto demonstrativo do onboarding |
 | 0.2 | 10/10/2026 | Reescrita ampla: aviso de saúde, assunção de risco, LGPD, dados sensíveis, social, ranking, limitação de responsabilidade, menores, OAuth futuro |
+| 0.3 | 10/10/2026 | Login com Google: dados de identidade recebidos, vínculo de conta, ausência de acesso a contatos/Drive e regra de senha local |
 
 ---
 

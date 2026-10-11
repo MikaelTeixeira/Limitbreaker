@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 /// Fluxo ponta a ponta contra a API REAL em 127.0.0.1:8080 (grava no banco).
-/// Pula sozinho se a API não responder. Usuários `teste_*` ficam no banco: não
-/// há rota de exclusão de conta.
+/// Pula sozinho se a API não responder. Contas criadas são removidas no fim.
 const _base = 'http://127.0.0.1:8080';
 const _password = 'Qa!Teste#2026x';
 
@@ -126,6 +125,23 @@ void main() {
       if (res.statusCode != 200) skipReason = 'API respondeu ${res.statusCode}';
     } catch (_) {
       skipReason = 'API local em $_base não respondeu';
+    }
+  });
+
+  tearDownAll(() async {
+    if (skipReason != null) return;
+    for (final user in [a, b, c]) {
+      if (user.token.isEmpty) continue;
+      final response = await user.call(
+        'DELETE',
+        '/me',
+        body: {'password': _password},
+      );
+      expect(
+        response.statusCode,
+        204,
+        reason: 'Falha ao limpar conta ${user.name}',
+      );
     }
   });
 
@@ -335,17 +351,8 @@ void main() {
     expect(jsonDecode(stranger.body)['code'], 'not_friends');
   });
 
-  live(
-    '7. limpeza: remove amizade e rotina (contas teste_ permanecem)',
-    () async {
-      expect(
-        (await a.call('DELETE', '/friends/${b.profileId}')).statusCode,
-        204,
-      );
-      expect((await a.call('DELETE', '/routines/$routineId')).statusCode, 204);
-      stdout.writeln(
-        'Usuários teste_*_$stamp (a, b, c) permanecem no banco: sem rota de exclusão de conta.',
-      );
-    },
-  );
+  live('7. limpeza: remove amizade e rotina', () async {
+    expect((await a.call('DELETE', '/friends/${b.profileId}')).statusCode, 204);
+    expect((await a.call('DELETE', '/routines/$routineId')).statusCode, 204);
+  });
 }

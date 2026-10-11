@@ -19,12 +19,14 @@ Map<String, dynamic> person(
   String name, {
   int workouts = 0,
   int streak = 0,
+  double score = 0,
 }) => {
   'profileId': id,
   'displayName': name,
   'username': 'user_$id',
   'workoutsLast30Days': workouts,
   'streakDays': streak,
+  'totalScore': score,
   'lastWorkoutAt': null,
 };
 
@@ -62,6 +64,23 @@ class FakeFriendsApi {
   Future<http.Response> handle(http.Request r) async {
     requests.add(r);
     final path = r.url.path;
+    if (path == '/me/ranking') {
+      return http.Response('{"totalScore":0,"stage":{}}', 200);
+    }
+    if (path == '/me/progress' ||
+        (path.endsWith('/progress') && path.startsWith('/friends/'))) {
+      final mine = path == '/me/progress';
+      return http.Response(
+        jsonEncode({
+          'profileId': mine ? 'me' : r.url.pathSegments[1],
+          'displayName': mine ? 'Eu Mesmo' : 'Ana',
+          'username': mine ? 'me' : 'ana',
+          'stage': {'metal': 'iron', 'number': 1},
+          'weeks': <Object>[],
+        }),
+        200,
+      );
+    }
     if (path == '/friends' && r.method == 'GET') {
       friendsCalls++;
       if (failFriends) return http.Response('{"error":"x"}', 500);

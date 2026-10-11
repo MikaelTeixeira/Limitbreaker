@@ -11,6 +11,7 @@ class LocalApi {
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'local_api_session_token';
   static const _userTypeKey = 'local_api_user_type';
+  static const _authMethodKey = 'local_api_auth_method';
 
   /// Obtém a URL da API definida para o ambiente atual.
   String get _baseUrl => const String.fromEnvironment(
@@ -29,8 +30,27 @@ class LocalApi {
       key: _userTypeKey,
       value: result['user_type'] as String? ?? 'standard',
     );
+    await _storage.write(key: _authMethodKey, value: 'password');
     return result['user_type'] == 'administrator';
   }
+
+  /// Entra com um ID token do Google e salva a sessão como o login normal.
+  /// Devolve a resposta (inclui `isNewAccount` e `onboardingComplete`).
+  Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+    final result = await _post('/auth/google', {'idToken': idToken});
+    await _storage.write(key: _tokenKey, value: result['token'] as String);
+    await _storage.write(
+      key: _userTypeKey,
+      value: result['user_type'] as String? ?? 'standard',
+    );
+    await _storage.write(key: _authMethodKey, value: 'google');
+    return result;
+  }
+
+  /// Indica se a sessão atual foi aberta pelo Google (pista local; o servidor
+  /// decide se a conta tem senha).
+  Future<bool> signedInWithGoogle() async =>
+      await _storage.read(key: _authMethodKey) == 'google';
 
   /// Cria uma conta e salva o token recebido no armazenamento seguro.
   Future<void> register({
@@ -58,6 +78,18 @@ class LocalApi {
     );
   }
 
+  /// Informa se e-mail e/ou usuário já existem (sem autenticação).
+  Future<Map<String, dynamic>> availability({
+    String? email,
+    String? username,
+  }) async => _decode(
+    await http.get(
+      Uri.parse(
+        '$_baseUrl/auth/availability',
+      ).replace(queryParameters: {'email': ?email, 'username': ?username}),
+    ),
+  );
+
   /// Informa se a sessão local pertence a uma conta administradora.
   Future<bool> isAdministrator() async =>
       await _storage.read(key: _userTypeKey) == 'administrator';
@@ -66,16 +98,25 @@ class LocalApi {
   Future<void> signOut() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _userTypeKey);
+    await _storage.delete(key: _authMethodKey);
   }
 
   /// Exclui a própria conta e todos os dados; limpa a sessão local ao concluir.
-  Future<void> deleteMyAccount(String password) async {
+  Future<void> deleteMyAccount(String password) =>
+      _deleteMe({'password': password});
+
+  /// Exclui a própria conta de quem não tem senha, confirmando com um ID token
+  /// Google recente.
+  Future<void> deleteMyAccountWithGoogle(String idToken) =>
+      _deleteMe({'idToken': idToken});
+
+  Future<void> _deleteMe(Map<String, Object?> body) async {
     final request = http.Request('DELETE', Uri.parse('$_baseUrl/me'))
       ..headers.addAll({
         'content-type': 'application/json',
         'authorization': 'Bearer ${await _token()}',
       })
-      ..body = jsonEncode({'password': password});
+      ..body = jsonEncode(body);
     _decode(await http.Response.fromStream(await request.send()));
     await signOut();
   }
@@ -83,6 +124,25 @@ class LocalApi {
   /// Exclui uma conta standard pelo painel administrativo.
   Future<void> deleteAdminUser(String id) =>
       _adminRequest('DELETE', '/admin/users/$id', const {});
+
+  /// Ranking oficial calculado pelo servidor para a sessão.
+  Future<Map<String, dynamic>> myRanking() => _authenticatedGet('/me/ranking');
+
+  /// Resumo de progresso da própria conta.
+  Future<Map<String, dynamic>> myProgress() =>
+      _authenticatedGet('/me/progress');
+
+  /// Progresso de um amigo; 404 vira `friend_not_found`.
+  Future<Map<String, dynamic>> friendProgress(String profileId) async {
+    final response = await _get('/friends/$profileId/progress');
+    if (response.statusCode == 404) {
+      throw const LocalApiException(
+        'Amigo indisponível.',
+        code: 'friend_not_found',
+      );
+    }
+    return _decode(response);
+  }
 
   /// Busca o perfil físico da sessão para continuar um onboarding pendente.
   Future<Map<String, dynamic>> currentProfile() => _authenticatedGet('/me');
@@ -479,6 +539,9 @@ class LocalApi {
         (body['error'] as String?) ??
             'Não foi possível comunicar com a API local.',
         code: body['code'] as String?,
+        fields: body['fields'] is Map
+            ? (body['fields'] as Map).keys.map((k) => '$k').toSet()
+            : const {},
       );
     }
     return body;
@@ -491,9 +554,12 @@ class LocalApi {
 
 /// Erro amigável retornado pelo cliente da API local.
 class LocalApiException implements Exception {
-  const LocalApiException(this.message, {this.code});
+  const LocalApiException(this.message, {this.code, this.fields = const {}});
   final String message;
   final String? code;
+
+  /// Nomes dos campos rejeitados em um 422 (`fields` da API).
+  final Set<String> fields;
   @override
   String toString() => message;
 }

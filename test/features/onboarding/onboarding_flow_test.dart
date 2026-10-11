@@ -12,6 +12,7 @@ import 'package:limit_breaker/features/onboarding/application/onboarding_service
 import 'package:limit_breaker/features/onboarding/application/onboarding_submission.dart';
 import 'package:limit_breaker/features/onboarding/domain/questionnaires.dart';
 import 'package:limit_breaker/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:limit_breaker/features/legal/presentation/terms_screen.dart';
 import 'package:limit_breaker/features/workouts/presentation/suggested_workout_screen.dart';
 import 'package:limit_breaker/shared/data/local_api.dart';
 import 'package:limit_breaker/shared/models/models.dart';
@@ -161,6 +162,11 @@ void main() {
 
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(service.submissions, hasLength(1));
+    expect(service.submissions.single.toJson()['consent'], {
+      'accepted': true,
+      'version': termsVersion,
+    });
+    expect(termsVersion, '0.3');
     expect(service.submissions.single.sports, hasLength(3));
     expect(service.submissions.single.performance, {
       for (final q in performanceQuestions) q.id: q.options[1].id,

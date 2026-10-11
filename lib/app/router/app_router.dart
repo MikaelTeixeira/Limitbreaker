@@ -10,6 +10,7 @@ import '../../features/chat/presentation/group_screens.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/evolution/presentation/evolution_screen.dart';
 import '../../features/exercises/presentation/exercises_screen.dart';
+import '../../features/friends/presentation/friend_progress_screen.dart';
 import '../../features/friends/presentation/friends_screen.dart';
 import '../../features/legal/presentation/terms_screen.dart';
 import '../../features/onboarding/presentation/entry_screens.dart';
@@ -80,6 +81,11 @@ final appRouterProvider = Provider<GoRouter>(
         path: '/chats/:id/details',
         builder: (_, state) =>
             GroupDetailsScreen(conversationId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/friends/:profileId/progress',
+        builder: (_, state) =>
+            FriendProgressScreen(profileId: state.pathParameters['profileId']!),
       ),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(path: '/evolution', builder: (_, _) => const EvolutionScreen()),

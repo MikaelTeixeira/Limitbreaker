@@ -9,6 +9,9 @@ class FriendsData {
   final FriendEntry me;
   final List<FriendEntry> friends;
   List<RankedFriend> get ranking => rankFriends(me, friends);
+
+  /// Ranking oficial por pontuação total (desempate: sequência).
+  List<RankedFriend> get officialRanking => rankFriendsOfficial(me, friends);
 }
 
 final friendsDataProvider = FutureProvider.autoDispose<FriendsData>((

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../domain/total_load.dart';
 import '../application/history_provider.dart';
 import '../application/routine_providers.dart';
 import 'workout_history_edit.dart';
@@ -458,7 +459,7 @@ class _WorkoutHistoryDetailState extends ConsumerState<WorkoutHistoryDetail> {
             Text('${exercise['name']} · ${exercise['muscleGroup']}'),
             for (var i = 0; i < (exercise['sets'] as List).length; i++)
               Text(
-                'Série ${i + 1}: ${exercise['sets'][i]['repetitions']} repetições · ${historyNumber(exercise['sets'][i]['loadKg'] as num)} kg',
+                'Série ${i + 1}: ${exercise['sets'][i]['repetitions']} repetições · ${totalLoadDisplay(historyNumber(exercise['sets'][i]['loadKg'] as num))}',
               ),
           ],
           const SizedBox(height: AppSpacing.lg),

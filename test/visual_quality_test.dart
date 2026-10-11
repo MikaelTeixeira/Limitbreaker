@@ -5,6 +5,8 @@ import 'package:limit_breaker/features/friends/application/friends_providers.dar
 import 'package:limit_breaker/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:limit_breaker/features/shell/presentation/main_shell.dart';
 import 'package:limit_breaker/app/theme/app_theme.dart';
+import 'package:limit_breaker/features/ranking/application/ranking_providers.dart';
+import 'package:limit_breaker/features/ranking/domain/official_ranking.dart';
 
 void main() {
   testWidgets('Dashboard mobile mantém referência visual', (tester) async {
@@ -14,6 +16,17 @@ void main() {
       ProviderScope(
         // Sem o laço de 30 s do sino (deixaria um timer pendente no teste).
         overrides: [
+          officialRankingProvider.overrideWith(
+            (_) async => const OfficialRanking(
+              totalScore: 0,
+              baseScore: 0,
+              achievementPoints: 0,
+              achievementBonus: 0,
+              provisional: true,
+              stage: StageInfo(label: '', metal: ''),
+              categories: [],
+            ),
+          ),
           pendingInvitesPollingProvider.overrideWith(
             (ref) => Stream.value(const []),
           ),

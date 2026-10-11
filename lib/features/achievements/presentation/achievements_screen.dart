@@ -15,13 +15,18 @@ class AchievementsScreen extends ConsumerWidget {
     final official = ref.watch(officialAchievementsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('CONQUISTAS')),
-      body: ListView(
+      // Lista curta: Column dentro de rolagem mantém tudo construído, então a
+      // ação de criar checkpoint existe na árvore (leitores de tela, 200%).
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          ..._officialSection(context, ref, official),
-          const SizedBox(height: 28),
-          const _CheckpointsSection(),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._officialSection(context, ref, official),
+            const SizedBox(height: 28),
+            const _CheckpointsSection(),
+          ],
+        ),
       ),
     );
   }

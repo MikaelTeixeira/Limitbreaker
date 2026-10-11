@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:limit_breaker/features/workouts/application/history_provider.dart';
 import 'package:limit_breaker/features/workouts/application/routine_providers.dart';
+import 'package:limit_breaker/features/workouts/domain/total_load.dart';
 import 'package:limit_breaker/features/workouts/presentation/workout_history_screen.dart';
 import 'package:limit_breaker/shared/data/local_api.dart';
 
@@ -281,10 +282,26 @@ void main() {
     final api = _HistoryApi();
     await _show(tester, api);
     await _openEdit(tester, 'newer');
+    final loadField = find.widgetWithText(TextField, totalLoadLabel).first;
+    expect(
+      tester.widget<TextField>(loadField).decoration!.helperText,
+      totalLoadHelp,
+    );
+    expect(
+      find.ancestor(
+        of: loadField,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == totalLoadSemanticsLabel,
+        ),
+      ),
+      findsWidgets,
+    );
     final firstSet = find.text('Série 1');
     expect(firstSet, findsWidgets);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Carga (kg)').first,
+      find.widgetWithText(TextField, totalLoadLabel).first,
       '17,5',
     );
     await _tap(tester, find.text('Adicionar série').first);
@@ -310,7 +327,7 @@ void main() {
       '7',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Carga (kg)').at(1),
+      find.widgetWithText(TextField, totalLoadLabel).at(1),
       '18,5',
     );
     await _tap(tester, find.byKey(const Key('historySaveButton')));
@@ -448,10 +465,7 @@ void main() {
       '0',
     );
     await _tap(tester, find.byKey(const Key('historySaveButton')));
-    expect(
-      find.text('Confira as repetições e cargas das séries.'),
-      findsOneWidget,
-    );
+    expect(find.text(totalLoadSetsInvalidMessage), findsOneWidget);
     expect(api.changes, isNull);
   });
 

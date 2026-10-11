@@ -56,7 +56,7 @@ class FriendsScreen extends ConsumerWidget {
           ],
           const SectionHeading(
             'Seu círculo',
-            eyebrow: 'Atividade nos últimos 30 dias · ranking provisório',
+            eyebrow: 'Ranking oficial por pontuação',
           ),
           const SizedBox(height: 12),
           data.when(
@@ -78,7 +78,8 @@ class FriendsScreen extends ConsumerWidget {
                   )
                 : Column(
                     children: [
-                      for (final item in value.ranking) _FriendCard(item: item),
+                      for (final item in value.officialRanking)
+                        _FriendCard(item: item),
                     ],
                   ),
           ),
@@ -115,7 +116,7 @@ class FriendsScreen extends ConsumerWidget {
 
 /// Texto de atividade de uma pessoa do ranking de amigos.
 String friendActivityLabel(FriendEntry e) =>
-    '${e.workoutsLast30Days} treino${e.workoutsLast30Days == 1 ? '' : 's'} · sequência ${e.streakDays}';
+    '${e.stage?.displayLabel ?? 'Sem estágio'} · ${e.totalScore.toStringAsFixed(1)} pts · sequência ${e.streakDays}';
 
 class _FriendCard extends ConsumerWidget {
   const _FriendCard({required this.item});
@@ -149,17 +150,6 @@ class _FriendCard extends ConsumerWidget {
     if (context.mounted) showSnack(context, error ?? '$name foi removido.');
   }
 
-  Future<void> _openChat(BuildContext context, WidgetRef ref) async {
-    try {
-      final id = await ref
-          .read(chatActionsProvider)
-          .openDirect(item.entry.profileId);
-      if (context.mounted) context.push('/chats/$id');
-    } on ChatActionError catch (error) {
-      if (context.mounted) showSnack(context, error.message);
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = item.entry;
@@ -184,7 +174,9 @@ class _FriendCard extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         subtitle: Text(friendActivityLabel(e)),
-        onTap: item.isMe ? null : () => _openChat(context, ref),
+        onTap: item.isMe
+            ? null
+            : () => context.push('/friends/${e.profileId}/progress'),
         trailing: item.isMe
             ? null
             : IconButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../domain/total_load.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
@@ -62,7 +63,7 @@ class _WorkoutRegistrationScreenState
   Future<void> _finalizeStrength() async {
     if (_exercises.isEmpty || _exercises.any((item) => !item.isValid)) {
       _message(
-        'Adicione ao menos um exercício com séries, repetições e carga válidas.',
+        'Adicione ao menos um exercício com séries, repetições e carga total válidas.',
       );
       return;
     }
@@ -455,7 +456,9 @@ class _ExerciseEntryState extends State<_ExerciseEntry> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          const _TotalLoadHelp(),
+          const SizedBox(height: 8),
           ...widget.draft.sets.asMap().entries.map(
             (entry) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -469,8 +472,9 @@ class _ExerciseEntryState extends State<_ExerciseEntry> {
                   const SizedBox(width: 8),
                   _NumberField(
                     controller: entry.value.load,
-                    label: 'Carga (kg)',
+                    label: totalLoadLabel,
                     decimal: true,
+                    semanticsLabel: totalLoadSemanticsLabel,
                   ),
                   IconButton(
                     key: Key(
@@ -509,17 +513,44 @@ class _NumberField extends StatelessWidget {
     required this.controller,
     required this.label,
     this.decimal = false,
+    this.semanticsLabel,
   });
   final TextEditingController controller;
   final String label;
   final bool decimal;
+  final String? semanticsLabel;
   @override
   Widget build(BuildContext context) => Expanded(
-    child: TextField(
-      controller: controller,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      decoration: InputDecoration(labelText: label),
+    child: Semantics(
+      label: semanticsLabel,
+      child: TextField(
+        controller: controller,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        decoration: InputDecoration(labelText: label),
+      ),
     ),
+  );
+}
+
+/// Ajuda permanente sobre carga total (não depende de tooltip).
+class _TotalLoadHelp extends StatelessWidget {
+  const _TotalLoadHelp();
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(top: 2),
+        child: Icon(Icons.info_outline, size: 16, color: AppColors.steel),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          totalLoadHelp,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+    ],
   );
 }
 

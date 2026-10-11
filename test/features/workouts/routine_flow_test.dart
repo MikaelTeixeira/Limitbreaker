@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:limit_breaker/features/workouts/application/routine_providers.dart';
+import 'package:limit_breaker/features/workouts/domain/total_load.dart';
 import 'package:limit_breaker/features/workouts/presentation/routine_home_section.dart';
 import 'package:limit_breaker/features/workouts/presentation/workout_registration_screen.dart';
 import 'package:limit_breaker/features/workouts/presentation/workouts_screens.dart';
@@ -230,8 +231,20 @@ void main() {
         names.indexOf('Exercício Alfa'),
         lessThan(names.indexOf('Exercício Beta')),
       );
-      final loads = find.widgetWithText(TextField, 'Carga (kg)');
+      final loads = find.widgetWithText(TextField, totalLoadLabel);
       expect(loads, findsNWidgets(3));
+      expect(find.text(totalLoadHelp), findsWidgets);
+      expect(
+        find.ancestor(
+          of: loads.first,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.label == totalLoadSemanticsLabel,
+          ),
+        ),
+        findsWidgets,
+      );
       expect(tester.widget<TextField>(loads.at(0)).controller!.text, '12.5');
       expect(tester.widget<TextField>(loads.at(1)).controller!.text, '15.0');
       expect(tester.widget<TextField>(loads.at(2)).controller!.text, '20.0');
@@ -277,7 +290,7 @@ void main() {
     expect(find.text('Exercício Alfa'), findsOneWidget);
     expect(find.text('Exercício Beta'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Carga (kg)').first,
+      find.widgetWithText(TextField, totalLoadLabel).first,
       '33',
     );
     expect(
@@ -469,7 +482,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Carga (kg)').at(1),
+        find.widgetWithText(TextField, totalLoadLabel).at(1),
         '17,5',
       );
       await _tap(

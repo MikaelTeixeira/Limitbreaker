@@ -261,7 +261,9 @@ class _AdminExercisesState extends State<_AdminExercises> {
     );
     if (accepted != true || category == null) return;
     await LocalApi.instance.createAdminExercise(name.text.trim(), category!);
-    setState(() => _items = LocalApi.instance.adminExercises());
+    setState(() {
+      _items = LocalApi.instance.adminExercises();
+    });
     widget.onChanged();
   }
 
@@ -270,7 +272,9 @@ class _AdminExercisesState extends State<_AdminExercises> {
     final value = await _textDialog(context, 'Renomear exercício', controller);
     if (value == null) return;
     await LocalApi.instance.renameAdminExercise(item['id'].toString(), value);
-    setState(() => _items = LocalApi.instance.adminExercises());
+    setState(() {
+      _items = LocalApi.instance.adminExercises();
+    });
     widget.onChanged();
   }
 
@@ -294,7 +298,9 @@ class _AdminExercisesState extends State<_AdminExercises> {
     );
     if (confirmed != true) return;
     await LocalApi.instance.deleteAdminExercise(item['id'].toString());
-    setState(() => _items = LocalApi.instance.adminExercises());
+    setState(() {
+      _items = LocalApi.instance.adminExercises();
+    });
     widget.onChanged();
   }
 }
@@ -383,7 +389,9 @@ class _AdminUsersState extends State<_AdminUsers> {
   ) async {
     await LocalApi.instance.updateAdminUser(item['id'].toString(), values);
     if (!mounted) return;
-    setState(() => _items = LocalApi.instance.adminUsers());
+    setState(() {
+      _items = LocalApi.instance.adminUsers();
+    });
     widget.onChanged();
   }
 
@@ -430,7 +438,9 @@ class _AdminUsersState extends State<_AdminUsers> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
-    setState(() => _items = LocalApi.instance.adminUsers());
+    setState(() {
+      _items = LocalApi.instance.adminUsers();
+    });
     widget.onChanged();
   }
 

@@ -7,6 +7,7 @@ import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/repositories/repositories.dart';
 import '../../friends/application/friends_providers.dart';
 import '../../friends/presentation/friends_widgets.dart';
+import '../../ranking/application/ranking_providers.dart';
 import '../../schedule/application/schedule_providers.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -14,7 +15,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = ref.watch(todayWorkoutProvider);
-    final ranking = ref.watch(rankingProvider);
+    final ranking = ref.watch(officialRankingProvider);
     final scheduled = ref.watch(todayRoutinesProvider);
     final invitesCount = ref.watch(receivedInvitesCountProvider);
     return CustomScrollView(
@@ -70,7 +71,7 @@ class DashboardScreen extends ConsumerWidget {
                       onRetry: () => ref.invalidate(todayWorkoutProvider),
                     ),
                     data: (plan) => Card(
-                      color: AppColors.bone,
+                      color: AppColors.gold,
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: plan == null
@@ -195,17 +196,18 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               ranking.when(
                 loading: () => const _LoadingCard(height: 120),
-                error: (_, _) =>
-                    _ErrorCard(onRetry: () => ref.invalidate(rankingProvider)),
+                error: (_, _) => _ErrorCard(
+                  onRetry: () => ref.invalidate(officialRankingProvider),
+                ),
                 data: (result) => Card(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
                         Icon(
-                          result.totalScore == null
-                              ? Icons.leaderboard_outlined
-                              : Icons.leaderboard,
+                          result.hasScore
+                              ? Icons.leaderboard
+                              : Icons.leaderboard_outlined,
                           size: 40,
                           color: AppColors.frost,
                         ),
@@ -215,18 +217,18 @@ class DashboardScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                result.totalScore == null
-                                    ? 'SEM PONTUAÇÃO'
-                                    : 'SUA PONTUAÇÃO',
+                                result.hasScore
+                                    ? 'SUA PONTUAÇÃO'
+                                    : 'SEM PONTUAÇÃO',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                result.totalScore == null
-                                    ? 'Registre um treino para entrar no ranking.'
-                                    : '${result.totalScore!.toStringAsFixed(1)} pontos · ${result.rankedCategories.first.category.name}',
+                                result.hasScore
+                                    ? '${result.totalScore.toStringAsFixed(1)} pontos · ${result.stage.displayLabel}${result.provisional ? ' · provisório' : ''}'
+                                    : 'Registre um treino para entrar no ranking.',
                               ),
                             ],
                           ),
@@ -300,7 +302,7 @@ class _ScheduledTodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: AppColors.bone,
+    color: AppColors.gold,
     child: Padding(
       padding: const EdgeInsets.all(20),
       child: Column(

@@ -10,9 +10,9 @@ import 'package:limit_breaker/features/achievements/presentation/achievements_sc
 import 'package:limit_breaker/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:limit_breaker/features/friends/application/friends_providers.dart';
 import 'package:limit_breaker/features/profile/presentation/profile_screen.dart';
-import 'package:limit_breaker/features/ranking/domain/ranking_calculator.dart';
+import 'package:limit_breaker/features/ranking/application/ranking_providers.dart';
+import 'package:limit_breaker/features/ranking/domain/official_ranking.dart';
 import 'package:limit_breaker/features/schedule/application/schedule_providers.dart';
-import 'package:limit_breaker/shared/models/models.dart';
 import 'package:limit_breaker/shared/repositories/repositories.dart';
 
 OfficialAchievement _a(String id, String title, int current, int target) =>
@@ -32,22 +32,24 @@ final _some = [
   _a('c', 'Dez treinos', 3, 10),
 ];
 
-RankingCalculationResult _ranking({double? score}) => RankingCalculationResult(
-  totalScore: score,
-  rankedCategories: score == null
+OfficialRanking _ranking({double? score}) => OfficialRanking(
+  totalScore: score ?? 0,
+  baseScore: score ?? 0,
+  achievementPoints: 0,
+  achievementBonus: 0,
+  provisional: true,
+  stage: const StageInfo(label: 'Ferro 1', metal: 'iron', number: 1),
+  categories: score == null
       ? const []
       : const [
-          CategoryScore(
-            category: ActivityCategory(id: 'strength', name: 'Musculação'),
-            normalizedScore: 50,
+          SportScore(
+            sport: 'strength',
+            weightPercent: 75,
+            activity: 50,
+            level: 50,
+            score: 50,
           ),
         ],
-  appliedWeights: const [],
-  isProvisional: true,
-  status: score == null
-      ? RankingCalculationStatus.unavailable
-      : RankingCalculationStatus.calculated,
-  calculatedAt: DateTime(2026, 1, 1),
 );
 
 List<Override> _overrides(
@@ -56,7 +58,7 @@ List<Override> _overrides(
 }) => [
   officialAchievementsProvider.overrideWith((_) => achievements()),
   checkpointsProvider.overrideWith((_) async => []),
-  rankingProvider.overrideWith((_) async => _ranking(score: score)),
+  officialRankingProvider.overrideWith((_) async => _ranking(score: score)),
   todayWorkoutProvider.overrideWith((_) async => null),
   todayRoutinesProvider.overrideWith((_) async => []),
   pendingInvitesPollingProvider.overrideWith((_) => Stream.value([])),
@@ -245,7 +247,7 @@ void main() {
         home: const DashboardScreen(),
       );
       expect(find.text('SUA PONTUAÇÃO'), findsOneWidget);
-      expect(find.text('42.5 pontos · Musculação'), findsOneWidget);
+      expect(find.text('42.5 pontos · Ferro 1 · provisório'), findsOneWidget);
       expect(find.text('SEM PONTUAÇÃO'), findsNothing);
     });
   });

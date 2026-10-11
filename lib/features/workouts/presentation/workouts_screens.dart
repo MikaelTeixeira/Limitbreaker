@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../domain/total_load.dart';
 import '../../../core/widgets/brand_widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/repositories/repositories.dart';
@@ -69,7 +70,7 @@ class WorkoutsScreen extends ConsumerWidget {
           _ActionCard(
             icon: Icons.fitness_center_outlined,
             title: 'Registrar carga',
-            subtitle: 'Inclua exercícios, séries, repetições e carga',
+            subtitle: 'Inclua exercícios, séries, repetições e carga total',
             onTap: () => context.push('/workouts/register?category=strength'),
           ),
           const SizedBox(height: 28),
@@ -348,16 +349,23 @@ class _ExerciseInput extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: TextField(
-                    controller: load,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  child: Semantics(
+                    label: totalLoadSemanticsLabel,
+                    child: TextField(
+                      controller: load,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: totalLoadLabel,
+                      ),
                     ),
-                    decoration: const InputDecoration(labelText: 'Carga kg'),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(totalLoadHelp, style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
       ),

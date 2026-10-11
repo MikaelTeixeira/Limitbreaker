@@ -87,7 +87,6 @@ void main() {
         () async {
           await openFriendsTab(tester);
           expect(find.text('Nenhum amigo adicionado'), findsOneWidget);
-          expect(find.text('SEM AMIGOS ADICIONADOS'), findsOneWidget);
         },
       );
     });
@@ -95,12 +94,13 @@ void main() {
     testWidgets('com dados: ordenação, destaque e posição', (tester) async {
       final api = FakeFriendsApi()
         ..friends = [
-          person('a', 'Ana', workouts: 1),
-          person('b', 'Bruno', workouts: 9, streak: 1),
+          person('a', 'Ana', workouts: 1, score: 5),
+          person('b', 'Bruno', workouts: 9, streak: 1, score: 20),
         ];
+      api.me['totalScore'] = 10;
       await pumpWithApi(tester, api, const RankingScreen(), () async {
         await openFriendsTab(tester);
-        expect(find.text('POSIÇÃO ENTRE 3 PESSOAS'), findsOneWidget);
+        expect(find.text('POSIÇÃO ENTRE 3 PESSOAS · OFICIAL'), findsOneWidget);
         final titles = tester
             .widgetList<ListTile>(find.byType(ListTile))
             .map((t) => t.title)
@@ -112,8 +112,8 @@ void main() {
           'Você',
           'Ana',
         ]);
-        expect(find.text('9 em 30 dias'), findsOneWidget);
-        expect(find.text('Sequência 2'), findsOneWidget);
+        expect(find.text('20.0'), findsOneWidget);
+        expect(find.text('Sem estágio · sequência 2'), findsOneWidget);
         // Posição do usuário é a 2ª.
         expect(find.text('#2'), findsOneWidget);
       });
@@ -129,7 +129,7 @@ void main() {
         );
         api.failFriends = false;
         api.friends = [person('a', 'Ana', workouts: 1)];
-        await tester.tap(find.text('Tentar novamente'));
+        await tester.tap(find.text('TENTAR NOVAMENTE'));
         await tester.pumpAndSettle();
         expect(find.text('Ana'), findsOneWidget);
       });

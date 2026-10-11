@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../domain/total_load.dart';
 import '../application/history_provider.dart';
 import '../application/routine_providers.dart';
 import 'workout_history_screen.dart';
@@ -302,7 +303,7 @@ class _WorkoutHistoryEditState extends ConsumerState<WorkoutHistoryEdit> {
               load == null ||
               load < 0 ||
               load > 2000) {
-            return 'Confira as repetições e cargas das séries.';
+            return totalLoadSetsInvalidMessage;
           }
         }
       }
@@ -571,10 +572,19 @@ class _WorkoutHistoryEditState extends ConsumerState<WorkoutHistoryEdit> {
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'Repetições'),
           ),
-          TextField(
-            controller: set.load,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Carga (kg)'),
+          Semantics(
+            label: totalLoadSemanticsLabel,
+            child: TextField(
+              controller: set.load,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: totalLoadLabel,
+                helperText: totalLoadHelp,
+                helperMaxLines: 3,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () =>

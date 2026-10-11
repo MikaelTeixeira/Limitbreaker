@@ -1,3 +1,5 @@
+import '../../ranking/domain/official_ranking.dart';
+
 /// Amigo (ou o próprio usuário) com a atividade dos últimos 30 dias.
 class FriendEntry {
   const FriendEntry({
@@ -7,6 +9,9 @@ class FriendEntry {
     required this.workoutsLast30Days,
     required this.streakDays,
     this.lastWorkoutAt,
+    this.totalScore = 0,
+    this.stage,
+    this.achievementsUnlocked = 0,
   });
 
   factory FriendEntry.fromJson(Map<String, dynamic> json) => FriendEntry(
@@ -18,6 +23,9 @@ class FriendEntry {
     lastWorkoutAt: json['lastWorkoutAt'] == null
         ? null
         : DateTime.tryParse('${json['lastWorkoutAt']}'),
+    totalScore: (json['totalScore'] as num?)?.toDouble() ?? 0,
+    stage: json['stage'] is Map ? StageInfo.fromJson(json['stage']) : null,
+    achievementsUnlocked: (json['achievementsUnlocked'] as num?)?.toInt() ?? 0,
   );
 
   final String profileId;
@@ -26,6 +34,11 @@ class FriendEntry {
   final int workoutsLast30Days;
   final int streakDays;
   final DateTime? lastWorkoutAt;
+
+  /// Pontuação oficial (0 quando o servidor ainda não envia).
+  final double totalScore;
+  final StageInfo? stage;
+  final int achievementsUnlocked;
 }
 
 /// Convite pendente.
@@ -73,6 +86,30 @@ List<RankedFriend> rankFriends(FriendEntry me, List<FriendEntry> friends) {
       a.$2.$1.workoutsLast30Days,
     );
     if (byWorkouts != 0) return byWorkouts;
+    final byStreak = b.$2.$1.streakDays.compareTo(a.$2.$1.streakDays);
+    return byStreak != 0 ? byStreak : a.$1.compareTo(b.$1);
+  });
+  return [
+    for (var i = 0; i < indexed.length; i++)
+      RankedFriend(
+        position: i + 1,
+        entry: indexed[i].$2.$1,
+        isMe: indexed[i].$2.$2,
+      ),
+  ];
+}
+
+/// Ranking OFICIAL entre amigos: pontuação total decrescente, desempate por
+/// sequência; empate total mantém a ordem de entrada ([me] primeiro).
+List<RankedFriend> rankFriendsOfficial(
+  FriendEntry me,
+  List<FriendEntry> friends,
+) {
+  final all = [(me, true), for (final f in friends) (f, false)];
+  final indexed = [for (var i = 0; i < all.length; i++) (i, all[i])];
+  indexed.sort((a, b) {
+    final byScore = b.$2.$1.totalScore.compareTo(a.$2.$1.totalScore);
+    if (byScore != 0) return byScore;
     final byStreak = b.$2.$1.streakDays.compareTo(a.$2.$1.streakDays);
     return byStreak != 0 ? byStreak : a.$1.compareTo(b.$1);
   });

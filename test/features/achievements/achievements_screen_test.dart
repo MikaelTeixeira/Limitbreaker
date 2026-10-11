@@ -383,7 +383,16 @@ void main() {
       ];
     await run(tester, api, () async {
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('CRIAR CHECKPOINT'));
+      await tester.ensureVisible(find.text('CRIAR CHECKPOINT'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .ancestor(
+              of: find.text('CRIAR CHECKPOINT'),
+              matching: find.byType(ListTile),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Criar checkpoint'), findsOneWidget);
       expect(tester.takeException(), isNull);

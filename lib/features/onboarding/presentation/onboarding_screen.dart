@@ -7,8 +7,12 @@ import '../../../shared/data/local_api.dart';
 import '../../../shared/models/models.dart';
 import '../application/onboarding_service.dart';
 import '../application/onboarding_submission.dart';
+import '../domain/field_availability.dart';
 import '../domain/questionnaires.dart';
 import '../../legal/presentation/terms_screen.dart' show termsVersion;
+import '../../auth/application/google_login_flow.dart';
+import '../../auth/presentation/google_sign_in_button.dart';
+import 'availability_field.dart';
 import 'sport_priority_carousel.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -47,6 +51,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _limitation;
   var _sports = List<SportType?>.filled(3, null);
   var _consent = false;
+  var _googleBusy = false;
+  var _emailStatus = AvailabilityStatus.idle;
+  var _usernameStatus = AvailabilityStatus.idle;
 
   static const _goalLabels = {
     UserGoal.gainMuscle: 'Ganhar massa muscular',
@@ -73,9 +80,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .read(onboardingServiceProvider)
           .currentProfile();
       if (!mounted) return;
-      _age.text = profile['age'].toString();
-      _height.text = profile['height_cm'].toString();
-      _weight.text = profile['weight_kg'].toString();
+      // Conta criada pelo Google ainda não tem dados físicos (nulos).
+      String text(Object? v) => v == null ? '' : '$v';
+      _age.text = text(profile['age']);
+      _height.text = text(profile['height_cm']);
+      _weight.text = text(profile['weight_kg']);
     } catch (_) {
       if (mounted) setState(() => _profileError = true);
     } finally {
@@ -102,8 +111,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
+  Future<void> _signUpWithGoogle(String idToken) async {
+    if (_googleBusy) return;
+    setState(() => _googleBusy = true);
+    final result = await loginWithGoogleToken(idToken);
+    if (!mounted) return;
+    setState(() => _googleBusy = false);
+    if (result.route != null) {
+      context.go(result.route!);
+    } else {
+      _message(result.error!);
+    }
+  }
+
   bool _validCurrent() {
     if (_page == 0 && !(_formKey.currentState?.validate() ?? false)) {
+      return false;
+    }
+    if (_page == 0 &&
+        !widget.existingAccount &&
+        (_emailStatus == AvailabilityStatus.taken ||
+            _usernameStatus == AvailabilityStatus.taken)) {
+      _message('Corrija os dados já cadastrados para continuar.');
       return false;
     }
     if (_page == 1 && _goal == null) {
@@ -294,10 +323,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
       ],
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(2),
+        preferredSize: const Size.fromHeight(4),
         child: LinearProgressIndicator(
           value: (_page + 1) / 8,
-          minHeight: 2,
+          minHeight: 4,
+          borderRadius: BorderRadius.circular(2),
           backgroundColor: AppColors.graphite,
           color: AppColors.frost,
         ),
@@ -331,6 +361,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     child: Column(
                       children: [
                         if (!widget.existingAccount) ...[
+                          GoogleSignInButton(
+                            label: 'Cadastrar com Google',
+                            busy: _googleBusy,
+                            enabled: !_saving,
+                            onIdToken: _signUpWithGoogle,
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'OU CRIE SEU ACESSO COM E-MAIL',
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                          const SizedBox(height: 14),
                           TextFormField(
                             controller: _name,
                             textCapitalization: TextCapitalization.words,
@@ -343,25 +385,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 : null,
                           ),
                           const SizedBox(height: 10),
-                          TextFormField(
+                          AvailabilityTextField(
+                            field: AvailabilityField.email,
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
-                            decoration: const InputDecoration(
-                              labelText: 'E-mail',
-                              hintText: 'voce@exemplo.com',
-                            ),
+                            label: 'E-mail',
+                            hint: 'voce@exemplo.com',
                             validator: _emailValidator,
+                            onStatusChanged: (s) => _emailStatus = s,
                           ),
                           const SizedBox(height: 10),
-                          TextFormField(
+                          AvailabilityTextField(
+                            field: AvailabilityField.username,
                             controller: _username,
-                            decoration: const InputDecoration(
-                              labelText: 'Nome de usuário',
-                            ),
+                            label: 'Nome de usuário',
+                            onStatusChanged: (s) => _usernameStatus = s,
                             validator: (value) =>
                                 value == null || value.trim().length < 3
                                 ? 'Informe pelo menos 3 caracteres.'
+                                : value.trim().length > 30
+                                ? 'Use no máximo 30 caracteres.'
                                 : null,
                           ),
                           const SizedBox(height: 10),
@@ -598,7 +642,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           'Li e aceito os termos, a política de privacidade e o tratamento de dados, incluindo meus dados sensíveis de saúde.',
                         ),
                         subtitle: const Text(
-                          'Versão 0.2 (rascunho). O app não substitui acompanhamento profissional e não é serviço de saúde.',
+                          'Versão 0.3 (rascunho). O app não substitui acompanhamento profissional e não é serviço de saúde.',
                         ),
                       ),
                     ],

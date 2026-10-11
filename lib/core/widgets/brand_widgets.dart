@@ -7,23 +7,29 @@ class BrandMark extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      CustomPaint(
-        size: Size(compact ? 18 : 24, compact ? 18 : 24),
-        painter: _FracturePainter(),
+  Widget build(BuildContext context) => Semantics(
+    label: 'Limit Breaker',
+    child: ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CustomPaint(
+            size: Size(compact ? 20 : 28, compact ? 20 : 28),
+            painter: _FracturePainter(),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'LIMIT BREAKER',
+            style: TextStyle(
+              fontFamily: AppFonts.display,
+              fontSize: compact ? 18 : 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 2.4,
+            ),
+          ),
+        ],
       ),
-      const SizedBox(width: 8),
-      Text(
-        'LIMIT BREAKER',
-        style: TextStyle(
-          fontSize: compact ? 10 : 12,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.8,
-        ),
-      ),
-    ],
+    ),
   );
 }
 
@@ -35,20 +41,37 @@ class FocusSilhouette extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: 'Imagem da marca Limit Breaker',
     image: true,
-    child: ClipRect(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: Image.asset(
-          'assets/images/limit_breaker_hero.png',
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/limit_breaker_hero.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [.45, 1],
+                  colors: [Color(0x00080808), AppColors.voidBlack],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),
   );
 }
 
+/// Título de seção: nome em destaque, traço dourado curto e contexto abaixo.
 class SectionHeading extends StatelessWidget {
   const SectionHeading(this.title, {super.key, this.eyebrow, this.trailing});
   final String title;
@@ -63,17 +86,26 @@ class SectionHeading extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (eyebrow != null) ...[
-              Text(
-                eyebrow!.toUpperCase(),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              const SizedBox(height: 6),
-            ],
             Text(
               title.toUpperCase(),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
+            const SizedBox(height: 6),
+            Container(
+              width: 28,
+              height: 3,
+              decoration: BoxDecoration(
+                color: AppColors.gold,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            if (eyebrow != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                eyebrow!.toUpperCase(),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
           ],
         ),
       ),
@@ -96,19 +128,27 @@ class MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.graphite)),
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+      decoration: BoxDecoration(
+        color: AppColors.carbon,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: accent ? AppColors.goldDeep : AppColors.graphite,
+        ),
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: accent ? AppColors.frost : null,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                color: accent ? AppColors.gold : AppColors.bone,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             label.toUpperCase(),
             textAlign: TextAlign.center,
@@ -124,16 +164,15 @@ class _FracturePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.bone
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
+      ..color = AppColors.gold
+      ..style = PaintingStyle.fill;
     final path = Path()
       ..moveTo(size.width * .66, 0)
-      ..lineTo(size.width * .26, size.height * .48)
-      ..lineTo(size.width * .54, size.height * .48)
+      ..lineTo(size.width * .26, size.height * .5)
+      ..lineTo(size.width * .52, size.height * .5)
       ..lineTo(size.width * .34, size.height)
-      ..lineTo(size.width * .78, size.height * .39)
-      ..lineTo(size.width * .49, size.height * .39)
+      ..lineTo(size.width * .78, size.height * .4)
+      ..lineTo(size.width * .5, size.height * .4)
       ..close();
     canvas.drawPath(path, paint);
   }
