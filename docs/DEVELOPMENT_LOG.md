@@ -2,6 +2,31 @@
 
 > Este arquivo é histórico: afirmações sobre trabalho "pendente" registram o estado na data de cada entrada. O estado corrente e a ordem de execução ficam em `BACKLOG.md`.
 
+## 2026-09-14 — Bloco 3 iniciado
+
+- A estrutura Flutter foi simplificada: contratos sem segunda implementação, métodos mortos, um repositório duplicado e a configuração Supabase inativa foram removidos.
+- O perfil passou a carregar dados da sessão autenticada e permite editar nome, idade, altura e peso pela API local.
+- A alteração de nome atualiza `app_profiles` e `users` na mesma transação; o e-mail permanece somente leitura.
+- O levantamento paralelo definiu como próxima fatia a unificação das atividades persistidas com histórico e recordes.
+- Corrida, ciclismo e natação passaram a usar as sessões do PostgreSQL como fonte única de histórico e recordes; o formulário antigo deixou de gravar em memória.
+- O histórico passou a abrir o detalhe persistido, incluindo exercícios e séries, e permite exclusão confirmada com isolamento pelo perfil autenticado.
+
+## 2026-09-09 — Ambiente local revalidado
+
+- Flutter, Dart, Java, Android SDK, Chrome e PostgreSQL foram validados no Windows.
+- A API local passou a localizar o Dart pelo `PATH`, aceitar a `DATABASE_URL` do ambiente como fallback e iniciar pelo wrapper versionado `flutter.bat`.
+- A conexão da API com o PostgreSQL respondeu normalmente pelo endpoint de saúde.
+- O projeto passou nos 23 testes e a referência visual foi atualizada para o Flutter 3.47.2.
+- O APK de depuração foi compilado com sucesso usando Android SDK 37; as dependências nativas e o CMake necessários ficaram instalados localmente.
+- A versão web foi carregada e navegou da abertura até a tela de login. A criação de um AVD Android permanece opcional enquanto os testes forem realizados no Chrome.
+
+## 2026-09-09 — Persistência do onboarding e sugestões
+
+- Objetivo, prioridades esportivas, nível de atividade, histórico familiar, limitações e versão do consentimento passaram a ser persistidos pelo perfil autenticado.
+- A API calcula e armazena o perfil de treino de forma idempotente, sem expor a conexão PostgreSQL ao Flutter.
+- Sugestões pré-definidas passaram a ser geradas pela API conforme modalidade e perfil de treino e registradas no PostgreSQL.
+- Um ciclo descartável de integração validou cadastro, onboarding, criação e listagem de sugestão; os dados temporários foram removidos após o teste.
+
 ## 2026-08-06 — Fase 1
 
 - Inicializado projeto Flutter 3.44.4 / Dart 3.12.2 para Android e iOS.
@@ -185,3 +210,10 @@
 - **Implementado no código:** Dashboard com métricas derivadas da API, evolução semanal e saudação por horário; pares de contraste de UI ≥ 3:1 e texto sobre dourado ≥ 4,5:1 calculados; tema com controles de 48–54 dp para a meta de 44 px lógicos; splash semântico com retomada de sessão; `StateCard` em Dashboard/Ranking/Treinos; login com Enter, autofill e erro persistente. Rótulos **MEU RANKING**, **PERFIL E ATRIBUTOS**, **EVOLUÇÃO DOS TREINOS**, **ATIVIDADES LOCAIS**, **INICIAR TREINO LIVRE**; fontes locais ampliadas e ícones semânticos substituem “IMAGEM PENDENTE” (`lib/app/theme/app_theme.dart`, `lib/core/widgets/`, `lib/features/`).
 - **Documentação revista:** `docs/design/design-system.md` foi conferido contra tema/widgets, sem reescrita; `docs/BACKLOG.md` e `docs/qa/auditoria-pdf-telas.md` atualizados. Uma seção final de reavaliação da equipe foi adicionada a `docs/qa/avaliacao-2a-avaliacao.md`, preservando notas e seções originais do avaliador.
 - **Pendente:** `/workouts/:planId` preservada por origens ativas; `/activities` ainda em memória; Think Aloud com 2–3 usuários reais cabe à equipe. Hanayama cobre foco/ordem de teclado, medição de alvos e testes a 200%; esta revisão de docs não executou teste visual nem alterou código.
+
+## 2026-11-19 — Portfólio de UX e evidências WCAG
+
+- **Verificado:** Lighthouse 13.6.0 no commit `f73a028` e no workspace atual (100/100 em ambos, 0 falhas automáticas e 10 itens manuais), 9 pares de contraste e 59 testes direcionados aprovados. Relatórios e documentação estão em `docs/ux/`.
+- **Documentação:** avaliação heurística cruzada com resposta do grupo e teste A/B simplificado em `docs/ux/avaliacao-heuristica-e-teste-ab.md`; os números do A/B permanecem identificados como simulação acadêmica.
+- **Entrega em dupla:** PDF único passou a reunir Limit Breaker e PETSKY, cada um com 10 heurísticas, severidade, resposta do grupo e um teste A/B.
+- **Simulado/pendente:** card sorting, tree testing, personas e jornada estão marcados como simulações acadêmicas; NVDA real, capturas de daltonismo em tela completa e biblioteca Figma continuam pendentes.

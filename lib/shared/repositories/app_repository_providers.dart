@@ -61,6 +61,22 @@ final workoutSessionsProvider = FutureProvider<List<WorkoutSession>>((
       .toList();
 });
 
+/// Detalhe de um treino persistido no histórico da pessoa autenticada.
+final workoutDetailProvider =
+    FutureProvider.family<Map<String, dynamic>, String>((ref, workoutId) async {
+      final history = await LocalApi.instance.workoutHistory(limit: 50);
+      final items = (history['items'] as List? ?? const []).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      );
+      for (final item in items) {
+        if (item['id'] == workoutId) return item;
+      }
+      throw const LocalApiException(
+        'Este treino não foi encontrado no histórico.',
+        code: 'workout_not_found',
+      );
+    });
+
 /// Lista atividades esportivas em memória.
 final activitiesProvider = FutureProvider<List<ActivitySession>>(
   (ref) => ref.watch(appRepositoryProvider).getActivities(),

@@ -21,14 +21,17 @@ import '../../features/schedule/presentation/schedule_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/workouts/presentation/workouts_screens.dart';
 import '../../features/workouts/presentation/workout_registration_screen.dart';
+import '../../features/workouts/presentation/workout_detail_screen.dart';
 import '../../features/workouts/presentation/suggested_workout_screen.dart';
 import '../../features/workouts/presentation/workout_history_screen.dart';
 import '../../shared/models/models.dart';
+import 'not_found_screen.dart';
 
 /// Fornece o roteador central com todas as rotas navegáveis do aplicativo.
 final appRouterProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     initialLocation: '/',
+    errorBuilder: (_, _) => const NotFoundScreen(),
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
@@ -92,6 +95,11 @@ final appRouterProvider = Provider<GoRouter>(
       GoRoute(
         path: '/achievements',
         builder: (_, _) => const AchievementsScreen(),
+      ),
+      GoRoute(
+        path: '/workouts/history/:workoutId',
+        builder: (_, state) =>
+            WorkoutDetailScreen(workoutId: state.pathParameters['workoutId']!),
       ),
       GoRoute(
         path: '/workouts/:planId',

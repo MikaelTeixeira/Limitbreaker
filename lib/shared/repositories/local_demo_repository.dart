@@ -124,6 +124,7 @@ class LocalAppRepository
         id: 'longest-run',
         label: 'Maior corrida',
         value: longestRun,
+        unit: 'km',
         achievedAt: _activities
             .firstWhere(
               (item) =>
