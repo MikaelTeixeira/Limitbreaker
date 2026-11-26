@@ -216,4 +216,6 @@
 - **Verificado:** Lighthouse 13.6.0 no commit `f73a028` e no workspace atual (100/100 em ambos, 0 falhas automáticas e 10 itens manuais), 9 pares de contraste e 59 testes direcionados aprovados. Relatórios e documentação estão em `docs/ux/`.
 - **Documentação:** avaliação heurística cruzada com resposta do grupo e teste A/B simplificado em `docs/ux/avaliacao-heuristica-e-teste-ab.md`; os números do A/B permanecem identificados como simulação acadêmica.
 - **Entrega em dupla:** PDF único passou a reunir Limit Breaker e PETSKY, cada um com 10 heurísticas, severidade, resposta do grupo e um teste A/B.
+- **Portfólio completo da dupla:** nova entrega reúne validação, WCAG, design system, arquitetura da informação, produto, changelog e apresentação dos dois sistemas; gravações e evidências externas permanecem marcadas como pendentes.
 - **Simulado/pendente:** card sorting, tree testing, personas e jornada estão marcados como simulações acadêmicas; NVDA real, capturas de daltonismo em tela completa e biblioteca Figma continuam pendentes.
+- **Roteiro de apresentação:** foi gerado um PDF curto para demonstrar telas, visual, autenticação, CRUD de checkpoints, integração principal, testes e exclusão de conta; o roteiro preserva a pendência dos fluxos ainda em memória.
